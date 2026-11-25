@@ -34,13 +34,16 @@ CX0, CY0 = CARD[0], CARD[1]
 CW, CH = CARD[2] - CARD[0], H - CARD[1]          # 989 × 822: карточка до низа кадра
 S = 1.10                                         # масштаб человека от точки (540, 1920)
 PUNCH, ANCHOR = 1.05, (540, 1330)
-DARK = np.array((0x0E, 0x0B, 0x14), np.float32)
-ACCENT = np.array((0x7C, 0x3A, 0xED), np.float32)
-ACCENT_L = np.array((0xB7, 0x9C, 0xFF), np.float32)
+# цвета — из палитры ролика (brand.md palettes, scripts/ru/lib/palette.py); set_palette(P) в main() пересчитывает их
+DARK = np.array((0x0B, 0x0B, 0x0C), np.float32)
+ACCENT = np.array((0xB7, 0x9C, 0xFF), np.float32)   # пятно за плечами: светлый цвет палитры
+ACCENT_L = np.array((0xB7, 0x9C, 0xFF), np.float32) # контровой свет, рамка карточки
+INK = np.array((0xF4, 0xF4, 0xF2), np.float32)      # сетка — нейтральная
+G1_STRENGTH = .30                                   # сила пятна; светлые палитры (лайм) приглушаются в set_palette
 FRAME_LINE = (90, 76, 126)                       # accent_light на 45 % поверх фона: рамка карточки в --card
 GRID_STEP, GRID_A, DRIFT = 84, 0.10, 6.0         # шаг сетки, её непрозрачность, дрейф вверх px/с
 GRAIN, HALO = 2.5, 0.55                          # зерно (σ, уровни), сила контрового света
-INK_DARK = np.array((0x17, 0x14, 0x1C), np.float32)
+INK_DARK = np.array((0x14, 0x14, 0x16), np.float32)
 SHADOW, MISS_MAX, REACH = 0.35, 0.05, 3           # тень на светлом акценте; доля кадров без маски до стопа; поиск соседа ±3
 TOP_ROWS = 4                                     # верхние ряды маски, где Vision метит кромку карточки (everything-claude, free-llm-apis)
 PW, PH = round(CW * S), round(CH * S)
@@ -51,7 +54,7 @@ def glow():
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     g1 = np.exp(-(((xx - 540) / 620) ** 2 + ((yy - 1900) / 700) ** 2))       # за плечами
     g2 = np.exp(-(((xx - 540) / 700) ** 2 + ((yy + 120) / 520) ** 2)) * .35   # сверху
-    return DARK[None, None] + g1[..., None] * (ACCENT - DARK) * .55 + g2[..., None] * (ACCENT_L - DARK) * .16
+    return DARK[None, None] + g1[..., None] * (ACCENT - DARK) * G1_STRENGTH + g2[..., None] * (ACCENT_L - DARK) * .10
 
 
 def grid_alpha():
@@ -65,14 +68,32 @@ def glow_top():
     """свечение сверху (g2 из glow()) поверх тёмного фона — без пятна за плечами: оно в кино-режиме ездит за спикером"""
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     g2 = np.exp(-(((xx - 540) / 700) ** 2 + ((yy + 120) / 520) ** 2)) * .35
-    return DARK[None, None] + g2[..., None] * (ACCENT_L - DARK) * .16
+    return DARK[None, None] + g2[..., None] * (ACCENT_L - DARK) * .10
 
 
 GLOW, GRID = glow(), grid_alpha()
 GLOW_TOP = glow_top()
 G1_COL = np.exp(-(((np.arange(H, dtype=np.float32) - 1900) / 700) ** 2))[:, None]     # g1 по y: одна колонка на все кадры
-G1_K = (ACCENT - DARK) * .55                                                          # сила пятна за плечами по каналам
+G1_K = (ACCENT - DARK) * G1_STRENGTH                                                          # сила пятна за плечами по каналам
 X_AXIS = np.arange(W, dtype=np.float32)
+
+
+def set_palette(P):
+    """цвета ночного фона из палитры ролика: тёмная основа, пятно и контровой свет — светлый цвет палитры,
+    сила пятна обратно его яркости (лайм не выжигает фон), сетка нейтральная"""
+    global DARK, ACCENT, ACCENT_L, INK, G1_STRENGTH, FRAME_LINE, GLOW, GLOW_TOP, G1_K
+    sys.path.insert(0, str(ROOT / "scripts" / "ru" / "lib"))
+    import palette
+    B = palette.brand_for(P)
+    f = lambda k, d: np.array(palette.rgb(B.get(k, d)), np.float32)
+    DARK, ACCENT_L, INK = f("background", "#0B0B0C"), f("accent_light", "#B79CFF"), f("ink", "#F4F4F2")
+    ACCENT = ACCENT_L
+    lum = float(np.dot(ACCENT_L / 255, (0.2126, 0.7152, 0.0722)))
+    G1_STRENGTH = .30 * min(1.0, .45 / max(lum, 1e-3))
+    FRAME_LINE = tuple(int(x) for x in DARK + (ACCENT_L - DARK) * .45)
+    GLOW, GLOW_TOP = glow(), glow_top()
+    G1_K = (ACCENT - DARK) * G1_STRENGTH
+    return B
 
 
 def grid_over(glow_, f, fps_):
@@ -81,7 +102,7 @@ def grid_over(glow_, f, fps_):
     off = f / fps_ * DRIFT
     o0, fr = int(off) % GRID_STEP, off - int(off)
     a = (GRID[o0:o0 + H] * (1 - fr) + GRID[o0 + 1:o0 + 1 + H] * fr)[..., None]
-    return glow_ * (1 - a) + ACCENT_L[None, None] * a
+    return glow_ * (1 - a * .6) + INK[None, None] * (a * .6)
 
 
 def night_bg(f, fps_, grain=True):
@@ -152,11 +173,22 @@ def card_over(bg, fr):
     if not _RM:
         m = Image.new("L", (CW, CH), 0); ImageDraw.Draw(m).rounded_rectangle((2, 2, CW - 3, CH + 60), radius=68, fill=255)
         _RM.append(np.asarray(m, np.float32)[..., None] / 255)
-    out = bg.copy()
-    out[CY0:CY0 + CH, CX0:CX0 + CW] = out[CY0:CY0 + CH, CX0:CX0 + CW] * (1 - _RM[0]) + fr[CY0:CY0 + CH, CX0:CX0 + CW].astype(np.float32) * _RM[0]
-    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
-    ImageDraw.Draw(im).rounded_rectangle((CX0, CY0, CX0 + CW - 1, H + 70), radius=68, outline=FRAME_LINE, width=3)
-    return np.asarray(im)
+    if len(_RM) == 1:   # глянец карточки (2026-11-23, как в демо): мягкая тень вокруг, блик сверху, светлая кромка
+        cm = Image.new("L", (W, H), 0); ImageDraw.Draw(cm).rounded_rectangle((CX0, CY0 + 18, CX0 + CW - 1, H + 70), radius=68, fill=255)
+        sh = np.asarray(cm.filter(ImageFilter.GaussianBlur(42)), np.float32)[..., None] / 255 * .62
+        yy = np.arange(CH, dtype=np.float32)[:, None, None]
+        hl = np.clip(1 - yy / 190, 0, 1) * .13 * _RM[0]
+        em = Image.new("L", (CW * 2, (CH + 60) * 2), 0)
+        ImageDraw.Draw(em).rounded_rectangle((2, 2, CW * 2 - 3, (CH + 60) * 2 + 120), radius=136, outline=255, width=5)
+        edge = np.asarray(em.resize((CW, CH + 60), Image.LANCZOS), np.float32)[:CH, :, None] / 255 * .26
+        _RM.extend([sh, hl, edge])
+    out = bg * (1 - _RM[1])
+    a = fr[CY0:CY0 + CH, CX0:CX0 + CW].astype(np.float32)   # нижние углы исходной карточки скруглены по светлому фону OBS: заливаем их краем кадра
+    a[742:, :75] = a[742:, 75:76]; a[742:, CW - 75:] = a[742:, CW - 76:CW - 75]
+    a = a + (255 - a) * _RM[2]
+    a = a + (255 - a) * _RM[3]
+    out[CY0:CY0 + CH, CX0:CX0 + CW] = out[CY0:CY0 + CH, CX0:CX0 + CW] * (1 - _RM[0]) + a * _RM[0]
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 
 def compose(fr, f, ctx):
@@ -383,6 +415,7 @@ def main():
     if not a or a[0].startswith("--"): print(__doc__); sys.exit(1)
     P = project(a[0]); F = fps(P)
     if "--prep" in a: prep(P, F); return
+    set_palette(P)
     clean = P / "renders" / "clean.mp4"
     if not clean.is_file(): raise SystemExit(f"нет {rel(P, clean)}: сначала чистый ролик (S2)")
     card = "--card" in a

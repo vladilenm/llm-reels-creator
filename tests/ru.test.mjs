@@ -771,6 +771,6 @@ a = np.frombuffer(b, np.uint8).reshape(1920, 1080, 3).astype(int)
 print(*a[340, 540], *a[1500, 540])`, clean], { encoding: "utf8" });
   assert.equal(px.status, 0, px.stderr);
   const v = px.stdout.trim().split(/\s+/).map(Number);
-  assert.ok(Math.abs(v[0] - 0xef) < 6 && Math.abs(v[1] - 0xed) < 6 && Math.abs(v[2] - 0xf4) < 6, `template box covered by the canvas: ${v.slice(0, 3)}`);
+  assert.ok(Math.abs(v[0] - 0xf4) < 6 && Math.abs(v[1] - 0xf4) < 6 && Math.abs(v[2] - 0xf1) < 6, `template box covered by the canvas: ${v.slice(0, 3)}`);
   assert.ok(v[3] < 140, `the camera stays in the card: ${v.slice(3)}`);
 });

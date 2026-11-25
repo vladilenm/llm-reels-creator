@@ -45,7 +45,8 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from deshine import deshine                                   # noqa: E402
-from fx_picture import BRAND_CANVAS, hexc                     # noqa: E402
+import fx_picture                                             # noqa: E402
+from fx_picture import hexc                                   # noqa: E402
 
 W, H, FPS = 1080, 1920, 30
 PAD = 100                         # room above the card for the rebuilt top of the head
@@ -263,7 +264,7 @@ class Card(Take):
         super().__init__(card, r, fdir, mdir, n, joins, o)
         x0, y0, x1, y1 = card
         self.win = Image.fromarray((rounded_mask(self.CW, y1 - y0, r)[:self.CH] * 255).astype(np.uint8))
-        self.canvas = Image.new("RGB", (W, H), hexc(BRAND_CANVAS))
+        self.canvas = Image.new("RGB", (W, H), hexc(fx_picture.BRAND_CANVAS))
         if mdir:                                                     # zoom point: above the face, so the top of
             top, self.cap_share, hx = head_stats(mdir, n, self.CW, self.CH)   # the head stays inside the card
             self.anchor = (hx, top + 0.15 * self.CH)
@@ -405,6 +406,7 @@ def main():
     if a[0] == "--detect":
         print(json.dumps(detect(a[1]), ensure_ascii=False)); return
     P = os.path.abspath(a[0])
+    fx_picture.set_brand(P)                                   # the reel's palette (canvas behind the card)
     look = arg("--look", "card")
     if look not in ("card", "relocate"): sys.exit("--look card | relocate")
     src, out, stamp = prepare_source(P)

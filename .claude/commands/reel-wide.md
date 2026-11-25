@@ -1,6 +1,6 @@
 ---
 description: Рилс из широкой OBS-записи (макет + экран): вся речь, экран под слова, превью → «ок» → финал (Reels Studio)
-argument-hint: <Reels-wide-*.mp4> [— бриф одной строкой] [--slug name] [--speed 1.12]
+argument-hint: <Reels-wide-*.mp4> [— бриф одной строкой] [--slug name] [--speed 1.12] [--palette <ключ>]
 ---
 
 Запусти скилл `reel-wide` и веди рилс по стадиям W0–W8 строго по `.claude/skills/reel-wide/SKILL.md`
@@ -8,6 +8,7 @@ argument-hint: <Reels-wide-*.mp4> [— бриф одной строкой] [--sl
 
 Аргументы: $ARGUMENTS
 
+- `--palette <ключ>` — палитра ролика (violet, indigo, lime, champagne, coral); без флага — по теме ролика. Правила: `.claude/skills/vladilen-reels/references/palettes.md`.
 - Первый аргумент — широкая запись из OBS (`~/Movies/Reels-wide-*.mp4`, 4104×1964: слева макет с камерой,
   справа экран 1:1). Текст после `—` — бриф; без него действует постоянное ТЗ из скилла.
 - Вся речь остаётся, пустота (набор, ожидание, скролл, бормотание) вырезается, под каждой фразой —

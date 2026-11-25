@@ -22,11 +22,11 @@ scripts/ru/fx/person-mask.swift), среднее по 3 кадрам, мягки
 fx/swaps.json (только с --mask; схема — .claude/skills/reel-wide/references/config.md):
   {"swaps": [{"name": "S1-не-слышит", "in": 5.52, "out": 8.97, "note": "«не слышит звук»",
               "items": [{"text": "не слышит", "font": "display", "size": 150, "y": 1000, "t": 5.8, "kind": "pop"},
-                        {"text": "звук", "font": "italic", "size": 112, "y": 830, "t": 6.4, "color": "#B79CFF"}]}]}
+                        {"text": "звук", "font": "italic", "size": 112, "y": 830, "t": 6.4, "color": "accent"}]}]}
   in, out — секунды clean: тёмный фон входит за 0,25 с от in, уходит за последние 0,3 с (fade_out: false — до out);
   font: display (Spectral ExtraBold) · italic (Spectral SemiBold Italic) · mono (Plex Mono) · golos (Golos 700);
   size — px; y — центр строки (x — по центру кадра); t — начало слова; kind: pop — пружина, иначе line — снизу вверх;
-  color — #RRGGBB, по умолчанию #F5F3FA."""
+  color — accent (цвет палитры ролика), signature (фиолетовое слово бренда), ink или #RRGGBB; по умолчанию ink."""
 import json, math, shutil, subprocess, sys, tempfile, pathlib
 from functools import lru_cache
 import numpy as np
@@ -41,7 +41,10 @@ W, H, FPS = 1080, 1920, fps(P)
 MASK = "--mask" in args
 ANCHOR = tuple(map(int, args[args.index("--anchor") + 1].split(","))) if "--anchor" in args else (540, 1330) if MASK else (540, 1300)
 INSET, R, SCALES = 2, 68, (1.0, 1.05) if MASK else (1.0, 1.07)
-CANVAS = (0xEF, 0xED, 0xF4)                     # brand.md canvas
+sys.path.insert(0, str(ROOT / "scripts/ru/lib"))
+import palette                                  # noqa: E402
+BR = palette.brand_for(P)                       # brand.md + палитра ролика (pick-palette.mjs)
+CANVAS = palette.rgb(BR.get("canvas", "#F4F4F1"))
 src, base = P / "renders/clean.mp4", P / "renders/picture.base.mp4"
 swaps = json.loads((P / "fx/swaps.json").read_text())["swaps"] if MASK and (P / "fx/swaps.json").exists() else []
 
@@ -99,7 +102,9 @@ CW, CH, CORNER = x1 - x0, min(y1, H) - y0, 742
 S = 1.10
 PW, PH = round(CW * S), round(CH * S)
 PX, PY = round(540 + S * (x0 - 540)), round(H + S * (y0 - H))
-DARK, ACCENT, ACCENT_L = (0x0E, 0x0B, 0x14), (0x7C, 0x3A, 0xED), (0xB7, 0x9C, 0xFF)
+DARK, ACCENT_L = palette.rgb(BR.get("background", "#0B0B0C")), palette.rgb(BR.get("accent_light", "#B79CFF"))
+ACCENT = ACCENT_L                               # пятно за плечами — светлый цвет палитры, сила обратно его яркости
+G1_K = .30 * min(1.0, .45 / max(1e-3, sum(c / 255 * w for c, w in zip(ACCENT_L, (0.2126, 0.7152, 0.0722)))))
 F = ROOT / "brand/fonts"
 FONTS = {"display": F / "Spectral-ExtraBold.ttf", "italic": F / "Spectral-SemiBoldItalic.ttf",
          "mono": F / "IBMPlexMono-Medium.ttf", "golos": F / "GolosText-Variable.ttf"}
@@ -157,7 +162,7 @@ def glow_bg():
     g1 = np.exp(-(((xx - 540) / 620) ** 2 + ((yy - 1900) / 700) ** 2))      # снизу, за плечами
     g2 = np.exp(-(((xx - 540) / 700) ** 2 + ((yy + 120) / 520) ** 2)) * .35  # сверху
     bg = np.array(DARK, np.float32)[None, None]
-    out = bg + g1[..., None] * (np.array(ACCENT, np.float32) - bg) * .55 + g2[..., None] * (np.array(ACCENT_L, np.float32) - bg) * .16
+    out = bg + g1[..., None] * (np.array(ACCENT, np.float32) - bg) * G1_K + g2[..., None] * (np.array(ACCENT_L, np.float32) - bg) * .10
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
@@ -178,7 +183,10 @@ def text_img(it):
         f = font(it.get("font", "display"), it["size"])
         l, t, r, b = f.getbbox(it["text"]); pad = 40
         im = Image.new("RGBA", (r - l + 2 * pad, b - t + 2 * pad), (0, 0, 0, 0))
-        col = tuple(int(it.get("color", "#F5F3FA").lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+        c = it.get("color", "ink")
+        c = {"ink": BR.get("ink", "#F4F4F2"), "accent": BR.get("accent_light", "#B79CFF"),
+             "signature": BR.get("signature_light", "#B79CFF")}.get(c, c)          # слова палитры или #RRGGBB
+        col = tuple(int(c.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
         ImageDraw.Draw(im).text((pad - l, pad - t), it["text"], font=f, fill=col + (255,))
         _txt[key] = im
     return _txt[key]

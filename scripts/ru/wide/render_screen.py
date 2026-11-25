@@ -24,8 +24,17 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import project, raw, fps, c2s_fn, SCREEN, DOCK, WIN_CANVAS
 
-ACC, ACC_L = (124, 58, 237), (183, 156, 255)
-HL_LIGHT = (206, 188, 255)                        # маркер на светлом фоне (умножение)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import palette                                    # noqa: E402
+ACC, ACC_L = (124, 58, 237), (183, 156, 255)      # set_palette(P) в main(): цвета палитры ролика
+HL_LIGHT = (206, 188, 255)                        # маркер на светлом фоне (умножение): accent_soft палитры
+
+
+def set_palette(P):
+    global ACC, ACC_L, HL_LIGHT
+    B = palette.brand_for(P)
+    ACC, ACC_L = palette.rgb(B.get("accent", "#7C3AED")), palette.rgb(B.get("accent_light", "#B79CFF"))
+    HL_LIGHT = palette.rgb(B.get("accent_soft", "#EDE6FF"))
 CW, CH = WIN_CANVAS
 R = CW / CH
 SS = 2                                            # суперсэмплинг меток
@@ -130,6 +139,7 @@ def draw_marks(img, t, marks, rect):
 def main():
     args = sys.argv[1:]
     P = project(args[0]); only = set(args[1:]); FPS = fps(P); c2s = c2s_fn(P)
+    set_palette(P)
     cfg = json.loads((P / "broll/screen.json").read_text())
     shots = [s for s in cfg["shots"] if not only or s["id"] in only]
     jobs = {}

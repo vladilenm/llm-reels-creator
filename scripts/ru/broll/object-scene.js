@@ -22,7 +22,13 @@
      assemble:{rect:[x, y, w, h], t, dur:0.8, then:'id'},      «сборка из сетки» (full mode only: cells match the clip's grid)
      links:[{from, to, tin, dur:0.5, dash:false}],                    «дерево и связи»: an elbow from → to
      fly:{id, t, dur:0.4},                                            «сквозной пролёт» into an item
-     words:[{text, font:'display'|'serif'|'sans'|'mono', size, y, x:540, t, color}],   accent words: a wipe
+     words:[{text, font:'display'|'serif'|'sans'|'mono', size, y, x:540, t, color, gloss, marker, strike}],   accent words: a wipe
+                                                gloss:true — the hero word: the palette's glossy gradient (brand giant) with a
+                                                glow, comes in scaling down 1.08 → 1 out of a blur (1–2 per reel, main words);
+                                                marker:true — a marker stripe under the word (big numbers: font mono ~170);
+                                                strike:t — crossed out from t
+     chips:{y, tin, items:[{text, on:t, strike:t}]},   filled pills in a row: a named thing lights (fill + glow) at on,
+                                                fades and is crossed out at strike; use them for lists of names instead of icons
      line:{y, t, w:520},                                              the glowing line under the words
      counter:{t, to, label, y, dur:1.2},
      terminal:{x, y, w, h, title, tin:-1, fs:26, lines:[{t, text, kind:'cmd'|'out'|'ok', dur:0.55}]},   «живой интерфейс»
@@ -43,6 +49,7 @@ const W = 1080, H = 1920, NS = 'http://www.w3.org/2000/svg';
 const fontOf = (kind, size) => ({display: `800 ${size}px 'SK Display','SK Serif',serif`, serif: `italic 600 ${size}px 'SK Serif',serif`,
   sans: `700 ${size}px 'SK Sans',sans-serif`, mono: `500 ${size}px 'SK Mono',monospace`})[kind || 'sans'];
 const mix = (a, b, u) => { const A = M.hex(a), B = M.hex(b); return `rgb(${A.map((x, i) => Math.round(x + (B[i] - x) * clamp(u))).join(',')})`; };
+const fitPx = (txt, max, k, w = 1000) => Math.max(40, Math.min(max, Math.floor(w / Math.max(1, String(txt || '').length * k))));
 const groups = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const wipe = (u, pad = '-20%') => `inset(${pad} ${(100 - 100 * u).toFixed(2)}% ${pad} 0)`;
 
@@ -50,7 +57,7 @@ const wipe = (u, pad = '-20%') => `inset(${pad} ${(100 - 100 * u).toFixed(2)}% $
 // then fade; a rect too small to hold a centre keeps the one cell under its centre. Cells sit on the clip grid (night: OK
 // and SK grids start at −200 px, lines at 52 + 84·n; light: lines at 84·n, pass ox/oy 0), drift follows a drifting grid.
 OK.gridCells = (parent, rect, o = {}) => {
-  const step = o.step ?? 84, ox = o.ox ?? 52, oy = o.oy ?? 52, [rx, ry, rw, rh] = rect, color = o.color || '183,156,255';
+  const step = o.step ?? 84, ox = o.ox ?? 52, oy = o.oy ?? 52, [rx, ry, rw, rh] = rect, color = o.color || OK.THEMES.night.glow;
   const box = document.createElement('div'); box.id = o.id || 'ok-cells';
   Object.assign(box.style, {position: 'absolute', left: '0', top: '0', width: W + 'px', height: H + 'px', pointerEvents: 'none'});
   parent.appendChild(box);
@@ -84,13 +91,13 @@ OK.run = (cfg) => {
   st.textContent = OK.css('night') + OK.css('light') + `
 #ok{position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:5;overflow:hidden}
 #ok .a{position:absolute}
-#ok .okgrid{background-image:linear-gradient(rgba(183,156,255,.10) 2px,transparent 2px),linear-gradient(90deg,rgba(183,156,255,.10) 2px,transparent 2px);background-size:84px 84px}
+#ok .okgrid{background-image:linear-gradient(rgba(${OK.rgb(OK.BR.ink)},.06) 2px,transparent 2px),linear-gradient(90deg,rgba(${OK.rgb(OK.BR.ink)},.06) 2px,transparent 2px);background-size:84px 84px}
 #ok .okgrid.lt{background-image:linear-gradient(rgba(23,20,28,.06) 2px,transparent 2px),linear-gradient(90deg,rgba(23,20,28,.06) 2px,transparent 2px)}
 #ok .oklb{transform:translateX(-50%);white-space:nowrap;font:500 30px 'SK Mono',monospace;letter-spacing:.02em}
 #ok .okw{transform:translateX(-50%);white-space:nowrap;line-height:1.1}
 #ok .okidx{left:0;width:${W}px;text-align:center;font:500 30px 'SK Mono',monospace;letter-spacing:.06em;white-space:nowrap}
-#ok .okt1{left:0;width:${W}px;text-align:center;font:700 56px 'SK Sans',sans-serif;letter-spacing:-.02em;line-height:1;white-space:nowrap}
-#ok .okt2{left:0;width:${W}px;text-align:center;font:italic 600 68px 'SK Serif',serif;line-height:1.1;white-space:nowrap}
+#ok .okt1{left:0;width:${W}px;text-align:center;font:700 84px 'SK Sans',sans-serif;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+#ok .okt2{left:0;width:${W}px;text-align:center;font:italic 600 92px 'SK Serif',serif;line-height:1.1;white-space:nowrap}
 #ok .okck{width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center}
 #ok .okterm{border-radius:22px;overflow:hidden;padding:24px 30px;font:500 26px/40px 'SK Mono',monospace;white-space:pre}
 #ok .okcar{display:inline-block;width:14px;height:30px;margin-left:4px;vertical-align:-5px}
@@ -112,10 +119,10 @@ OK.run = (cfg) => {
   if (full && (theme === 'night' || cfg.bg?.flip)) {
     grid = el('a okgrid', root, 'div', 'ok-grid');
     Object.assign(grid.style, {left: '-200px', top: '-200px', width: (W + 400) + 'px', height: (H + 400) + 'px'});
-    glow = fill(el('a'), {background: 'radial-gradient(60% 38% at 50% 98%,rgba(124,58,237,.42) 0%,rgba(30,22,48,.18) 55%,rgba(14,11,20,0) 75%)'});
+    glow = fill(el('a'), {background: `radial-gradient(60% 38% at 50% 98%,rgba(${OK.rgb(OK.BR.accent_light)},.26) 0%,rgba(${OK.rgb(OK.BR.glow || OK.BR.background)},.4) 55%,rgba(${OK.rgb(OK.BR.background)},0) 75%)`});
   }
   if (full && theme === 'light') {
-    flip = el('a', root, 'div', 'ok-flip'); fill(flip, {background: '#EFEDF4'});
+    flip = el('a', root, 'div', 'ok-flip'); fill(flip, {background: OK.BR.canvas});
     fill(el('a okgrid lt', flip));
   }
 
@@ -139,7 +146,8 @@ OK.run = (cfg) => {
       const box = el('a', scene); box.style.left = '0'; box.style.top = '0';
       const idx = el('a okidx', box, 'div', i === 0 ? 'ok-idx' : undefined); idx.style.top = (y - 52) + 'px'; idx.style.color = TH.on;
       const t1 = el('a okt1', box); t1.textContent = s.l1 || ''; t1.style.top = y + 'px'; t1.style.color = TH.ink;
-      const t2 = el('a okt2', box); t2.textContent = s.l2 || ''; t2.style.top = (y + 62) + 'px'; t2.style.color = TH.on;
+      const p1 = fitPx(s.l1, 84, 0.56); t1.style.fontSize = p1 + 'px';   // 84/92 px since 2026-11-23; long lines shrink
+      const t2 = el('a okt2', box); t2.textContent = s.l2 || ''; t2.style.top = (y + p1 + 6) + 'px'; t2.style.color = TH.sig; t2.style.fontSize = fitPx(s.l2, 92, 0.5) + 'px';   // the violet brand word
       return {s, box, idx, t1, t2, type0, end: states[i + 1]?.t ?? null};
     });
   }
@@ -228,7 +236,7 @@ OK.run = (cfg) => {
     m.appendChild(mp); lsvg.appendChild(m); p.setAttribute('mask', `url(#okcm${n})`); lsvg.appendChild(p);
     const dot = document.createElementNS(NS, 'circle'); dot.setAttribute('fill', TH.on); lsvg.appendChild(dot);
     const plate = el('a okco', scene, 'div', 'ok-co-' + n); plate.textContent = c.text;
-    Object.assign(plate.style, {color: TH.ink, background: theme === 'night' ? 'rgba(24,18,38,.94)' : '#FFFFFF',
+    Object.assign(plate.style, {color: TH.ink, background: theme === 'night' ? `rgba(${OK.rgb(OK.BR.surface)},.94)` : '#FFFFFF',
       boxShadow: `0 0 0 3px rgba(${TH.glow},.45),0 0 30px rgba(${TH.glow},.18)`});
     return {c, p, mp, dot, plate, len: 0, d: ''};
   });
@@ -288,7 +296,7 @@ OK.run = (cfg) => {
     const c = cfg.prompt, w = c.w ?? 840, x = (c.x ?? 540) - w / 2;
     const bar = el('a okpr', root, 'div', 'ok-prompt');
     Object.assign(bar.style, {left: x + 'px', top: c.y + 'px', width: w + 'px', color: TH.ink,
-      background: theme === 'night' ? 'rgba(24,18,38,.94)' : '#FFFFFF', boxShadow: `0 0 0 3px rgba(${TH.glow},.45),0 0 40px 2px rgba(124,58,237,.22)`});
+      background: theme === 'night' ? `rgba(${OK.rgb(OK.BR.surface)},.94)` : '#FFFFFF', boxShadow: `0 0 0 3px rgba(${TH.glow},.45),0 0 40px 2px rgba(${TH.glow},.16)`});
     const tx = el('okx', bar, 'span', 'ok-prompt-text'), car = el('okcar', bar, 'span'); car.style.background = TH.on;
     const btn = el('okbtn', bar, 'div', 'ok-prompt-send');
     btn.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
@@ -313,11 +321,36 @@ OK.run = (cfg) => {
   }
 
   // ---------- above the scene ----------
+  const giant = Array.isArray(OK.BR.giant) ? OK.BR.giant : [OK.BR.ink, OK.BR.accent_light, OK.BR.accent];
   const words = (cfg.words || []).map((w) => {
     const e = el('a okw'); e.textContent = w.text; e.style.font = fontOf(w.font, w.size);
     e.style.left = (w.x ?? 540) + 'px'; e.style.top = (w.y - w.size * 0.55) + 'px'; e.style.color = w.color || TH.ink;
-    return {w, e};
+    let glow = '';
+    if (w.gloss) {   // the hero word: glossy gradient fill, light on top, the palette below
+      Object.assign(e.style, {backgroundImage: `linear-gradient(180deg,${giant[0]} 0%,${giant[1]} 55%,${giant[2]} 100%)`,
+        WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', lineHeight: '1.08', padding: '0 0.06em'});
+      glow = ` drop-shadow(0 0 ${Math.round(w.size * 0.18)}px rgba(${TH.glow},.38))`;
+    }
+    if (w.marker) {
+      const mk = theme === 'night' ? `rgba(${TH.glow},.34)` : OK.BR.accent_soft;
+      Object.assign(e.style, {backgroundImage: `linear-gradient(transparent 58%,${mk} 58%,${mk} 92%,transparent 92%)`, padding: '0 0.12em'});
+    }
+    if (w.strike != null) Object.assign(e.style, {textDecorationLine: 'line-through', textDecorationThickness: Math.max(6, Math.round(w.size * 0.06)) + 'px',
+      textDecorationColor: 'transparent'});
+    return {w, e, glow};
   });
+  let chips = null;
+  if (cfg.chips) {
+    const C = cfg.chips, row = el('a okchips');
+    Object.assign(row.style, {left: '60px', width: (W - 120) + 'px', top: C.y + 'px', display: 'flex', flexWrap: 'wrap', gap: '18px', justifyContent: 'center'});
+    const night = theme === 'night';
+    chips = (C.items || []).map((it, i) => {
+      const e = el('okchip', row, 'span'); e.textContent = it.text;
+      Object.assign(e.style, {font: "500 34px 'SK Mono',monospace", padding: '16px 28px', borderRadius: '999px', whiteSpace: 'nowrap',
+        textDecorationThickness: '4px'});
+      return {it, e, t0: (C.tin ?? 0) + i * 0.06, night};
+    });
+  }
   let line = null;
   if (cfg.line) {
     const w = cfg.line.w ?? 520; line = el('a');
@@ -337,8 +370,8 @@ OK.run = (cfg) => {
     const c = cfg.terminal, box = el('a okterm', root, 'div', 'ok-term');
     root.insertBefore(box, scene);                                    // objects draw above the terminal
     Object.assign(box.style, {left: c.x + 'px', top: c.y + 'px', width: c.w + 'px', height: c.h + 'px', color: TH.ink,
-      background: theme === 'night' ? 'rgba(24,18,38,.94)' : '#FFFFFF',
-      boxShadow: `0 0 0 3px rgba(${TH.glow},.45),0 0 40px 2px rgba(124,58,237,.22)`});
+      background: theme === 'night' ? `rgba(${OK.rgb(OK.BR.surface)},.94)` : '#FFFFFF',
+      boxShadow: `0 0 0 3px rgba(${TH.glow},.45),0 0 40px 2px rgba(${TH.glow},.16)`});
     if (c.fs) Object.assign(box.style, {fontSize: c.fs + 'px', lineHeight: Math.round(c.fs * 1.54) + 'px'});   // big code: the cine slice
     const head = el('', box); head.textContent = c.title || ''; Object.assign(head.style, {color: TH.dim, fontSize: (c.fs ? Math.round(c.fs * 0.9) : 30) + 'px', marginBottom: '8px'});
     const rows = c.lines.map((l, i) => {
@@ -502,11 +535,26 @@ OK.run = (cfg) => {
       scene.style.opacity = (1 - clamp((u - 0.6) / 0.4)).toFixed(3);
     }
 
-    for (const {w, e} of words) {
-      const u = ex((t - w.t) / 0.7);
+    for (const {w, e, glow} of words) {
+      const u = ex((t - w.t) / (w.gloss ? 0.9 : 0.7));
       e.style.display = t < w.t ? 'none' : '';
-      e.style.clipPath = wipe(u, '-30%');
-      e.style.filter = u < 0.98 ? `blur(${((1 - u) * 6).toFixed(2)}px)` : 'none';
+      if (w.gloss) {   // scale down into place out of a blur, no wipe (a wipe would cut the glow)
+        e.style.opacity = clamp((t - w.t) / 0.35).toFixed(3);
+        e.style.transform = `translateX(-50%) scale(${(1.08 - 0.08 * u).toFixed(4)})`;
+      } else e.style.clipPath = wipe(u, '-30%');
+      e.style.filter = (u < 0.98 ? `blur(${((1 - u) * 6).toFixed(2)}px)` : '') + glow || 'none';
+      if (w.strike != null) e.style.textDecorationColor = t >= w.strike ? (theme === 'night' ? OK.BR.ink : '#141416') : 'transparent';
+    }
+    if (chips) for (const c of chips) {
+      const a = clamp((t - c.t0) / 0.35), on = c.it.on != null && t >= c.it.on ? clamp((t - c.it.on) / 0.18) : 0,
+        off = c.it.strike != null && t >= c.it.strike ? clamp((t - c.it.strike) / 0.25) : 0, e = c.e;
+      e.style.opacity = (a * (1 - 0.55 * off)).toFixed(3);
+      e.style.transform = `translateY(${((1 - eo(a)) * 18).toFixed(1)}px) scale(${(1 + 0.06 * on * (1 - off)).toFixed(3)})`;
+      const lit = on > 0.5 && off < 0.5;
+      e.style.background = lit ? TH.on : (c.night ? `rgba(${OK.rgb(OK.BR.ink)},.05)` : '#FFFFFF');
+      e.style.color = lit ? (c.night ? OK.BR.background : '#FFFFFF') : (c.night ? `rgba(${OK.rgb(OK.BR.ink)},.78)` : '#141416');
+      e.style.boxShadow = lit ? `0 0 0 2px ${TH.on},0 0 44px 4px rgba(${TH.glow},.5)` : `0 0 0 2px ${c.night ? `rgba(${OK.rgb(OK.BR.ink)},.18)` : '#E3E3E0'}`;
+      e.style.textDecorationLine = off > 0 ? 'line-through' : 'none';
     }
     if (line) { line.style.display = t < cfg.line.t ? 'none' : ''; line.style.transform = `scaleX(${ex((t - cfg.line.t) / 0.8).toFixed(4)})`; }
 
@@ -549,7 +597,7 @@ OK.run = (cfg) => {
         const n = Math.round(c.text.length * clamp((a - 0.25) / typeDur));
         M.setText(prompt.tx, c.text.slice(0, n));
         prompt.car.style.opacity = n < c.text.length || Math.floor(t * 2.5) % 2 === 0 ? '1' : '0';
-        prompt.btn.style.background = mix(theme === 'night' ? '#2C2342' : '#E4DFEC', TH.accent, c.send == null ? 0 : ex((t - c.send) / 0.3));
+        prompt.btn.style.background = mix(theme === 'night' ? OK.THEMES.night.top : '#E4E4E0', TH.accent, c.send == null ? 0 : ex((t - c.send) / 0.3));
         prompt.btn.style.transform = `scale(${(1 + 0.12 * Math.sin(Math.PI * clamp((t - (c.send ?? 1e9)) / 0.3))).toFixed(3)})`;
         if (prompt.reply && t >= replyAt) {
           const r = ex((t - replyAt) / 0.4);
@@ -561,7 +609,7 @@ OK.run = (cfg) => {
   };
 
   window.READY = Promise.resolve();
-  M.scene({W, H, T, bg: full ? (theme === 'light' && !cfg.bg?.flip ? '#EFEDF4' : '#0E0B14') : null, center: [W / 2, H / 2], intro: null,
+  M.scene({W, H, T, bg: full ? (theme === 'light' && !cfg.bg?.flip ? OK.BR.canvas : OK.BR.background) : null, center: [W / 2, H / 2], intro: null,
     SH: {none: {w: 0, h: 0, r: 0, bg: '#FFFFFF', cam: 1}}, start: 'none', SEQ: [], extra: (t) => draw(t)});
   document.getElementById('shape').style.display = 'none';
 };

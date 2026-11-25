@@ -20,7 +20,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { buildCues, toSrt, validateSrt, DANGLING } from "./words-to-srt.mjs";
 import { checkGlyphs } from "./check-glyphs.mjs";
-import { loadBrand, ROOT } from "./lib/brand.mjs";
+import { brandFor, ROOT } from "./lib/brand.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const r3 = (x) => Math.round(x * 1000) / 1000;
@@ -139,11 +139,13 @@ window.__timelines=window.__timelines||{};window.__timelines["captions"]=tl;
 //                       theme_default: "light"|"dark" (the night look: "dark"),
 //                       (fx/fx.json look "night": dark by default, light over light windows — nightCaptions),
 //                       accent: [word start time], accent_words: ["бесплатно"], breaks: [word start time] } }
-// Defaults below, overridable in brand.md captions.kinetic. Future words of a group wait dimmed and
-// blurred; each lights up on its own start. The accent word is the brand serif italic (font_serif.italic)
+// Defaults below, overridable in brand.md captions.kinetic. future "plain" (default since 2026-11-23, customer: the
+// demo's captions read, ours did not): every word of a group is white from the start, the spoken word turns the
+// palette colour (captions.active_color) and back; future "dim": future words wait dimmed and blurred, each lights up
+// on its own start. The accent word is the brand serif italic (font_serif.italic)
 // (light theme: dark text on a light wall; dark theme: white, accent with a glow).
 export const KINETIC = {
-  font_px: 72, weight: 700, accent_scale: 1.12, max_chars: 18, max_words: 3, gap: 0.35, y: 1030,
+  font_px: 72, weight: 700, accent_scale: 1.12, max_chars: 18, max_words: 3, gap: 0.35, y: 1030, future: "plain",
   accent_font: null, // null → brand.font_serif.italic
   light: { color: "#17141C", dim: "#A9A3B5", accent: null, shadow: "0 0 18px rgba(255,255,255,.75)" },
   dark: { color: "#FFFFFF", dim: "rgba(255,255,255,.42)", accent: null, shadow: "0 2px 10px rgba(0,0,0,.45)" },
@@ -157,6 +159,8 @@ export function kineticConfig(brand, overrides = {}) {
   k.accent_font ??= brand.font_serif?.italic ?? "brand/fonts/PlayfairDisplay-Italic-Variable.ttf";
   k.light.accent ??= brand.accent ?? "#7C3AED";
   k.dark.accent ??= brand.accent_light ?? brand.accent ?? "#B79CFF";
+  k.light.active ??= brand.accent ?? "#7C3AED";
+  k.dark.active ??= brand.captions?.active_color ?? brand.accent_light ?? "#B79CFF";
   return k;
 }
 
@@ -225,9 +229,20 @@ export function kineticHtml(groups, { duration, brand, fontUrl, accentUrl, fps =
     const th = themeAt(g.lines[0][0].start) === "dark" ? k.dark : k.light;
     const out = g.start < 0.25 ? [`tl.set("#c${i}",{opacity:1,y:0},0);`]
       : [`tl.fromTo("#c${i}",{opacity:0,y:10},{opacity:1,y:0,duration:0.16,ease:"power2.out"},${r3(g.start)});`];
-    g.lines[0].forEach((w, j) => {
+    const ws = g.lines[0];
+    ws.forEach((w, j) => {
       const col = w.accent ? th.accent : th.color;
       const at = Math.max(g.start, w.start);
+      if (k.future === "plain") {
+        // white from the start; the spoken word in the palette colour until the next word starts
+        const next = j + 1 < ws.length ? Math.max(at + 0.08, ws[j + 1].start) : null;
+        out.push(`tl.set("#k${i}_${j}",{color:"${col}",opacity:1,filter:"blur(0px)"},${r3(g.start)});`);
+        if (!w.accent) {
+          out.push(`tl.to("#k${i}_${j}",{color:"${th.active}",duration:0.1,ease:"power2.out"},${r3(at)});`);
+          if (next !== null) out.push(`tl.to("#k${i}_${j}",{color:"${col}",duration:0.18,ease:"power1.out"},${r3(next)});`);
+        }
+        return;
+      }
       if (at - g.start < 0.02) out.push(`tl.set("#k${i}_${j}",{color:"${col}",opacity:1,filter:"blur(0px)"},${r3(g.start)});`);
       else out.push(`tl.set("#k${i}_${j}",{color:"${th.dim}",opacity:0.55,filter:"blur(3px)"},${r3(g.start)});`,
         `tl.to("#k${i}_${j}",{color:"${col}",opacity:1,filter:"blur(0px)",duration:0.14,ease:"power2.out"},${r3(at)});`);
@@ -249,7 +264,7 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transpa
 .kg.dark{color:${k.dark.color};text-shadow:${k.dark.shadow}}
 .w{display:inline-block}
 .acc{font-family:"ReelAccent";font-style:italic;font-weight:600;font-size:${Math.round(k.font_px * k.accent_scale)}px;letter-spacing:-0.01em}
-.kg.dark .acc{text-shadow:0 0 22px ${k.dark.accent},0 0 6px ${k.dark.accent}}
+.kg.dark .acc{text-shadow:0 2px 10px rgba(0,0,0,.6),0 0 26px ${k.dark.accent}55}
 </style></head><body>
 <div id="captions" data-composition-id="captions" data-start="0" data-duration="${r3(duration)}" data-width="1080" data-height="1920" data-fps="${fps}">
 ${clips}
@@ -298,7 +313,7 @@ export function nightCaptions(project, overrides = {}) {
 
 export function makeCaptions(project, { render = false, transcript } = {}) {
   project = resolve(project);
-  const brand = loadBrand();
+  const brand = brandFor(project);   // the reel's palette over the neutral base (pick-palette.mjs)
   const t = JSON.parse(readFileSync(transcript ?? join(project, "transcript.clean.json"), "utf8"));
   const duration = Number(t.audio_duration_secs);
   const fps = JSON.parse(readFileSync(join(project, "meta.json"), "utf8")).fps ?? 30;

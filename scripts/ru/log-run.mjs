@@ -10,7 +10,7 @@ import { join, resolve, basename } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readStatus } from "./status.mjs";
-import { ROOT } from "./lib/brand.mjs";
+import { ROOT, brandFor } from "./lib/brand.mjs";
 
 const read = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null);
 const dur = (p) => (existsSync(p) ? Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", p], { encoding: "utf8" }).stdout) : null);
@@ -38,6 +38,7 @@ export function runMetrics(project, flags = {}) {
     gate_b_changes: num("gate-b-changes"),
     gate_c_changes: num("gate-c-changes"),
     mode: st.mode ?? "kit",
+    palette: brandFor(project).palette ?? null,
     ...(flags.note ? { note: flags.note } : {}),
   };
 }

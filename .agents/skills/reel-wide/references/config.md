@@ -61,7 +61,7 @@ A long agent log: `{"at": …, "speed": 3–3.5}` on a wide camera — reads as 
 ## `fx/swaps.json` — swaps in the masked base (`scripts/ru/wide/obs_base.py --mask`)
 
 For a take at a plain wall with nothing by the shoulder (claude-sfx). The speaker is cut out of the wall
-and stands on the canvas without the card; a swap is drawn into the base: dark #0E0B14 + purple glow,
+and stands on the canvas without the card; a swap is drawn into the base: the palette's dark base + its glow,
 big text BEHIND the head, the speaker on top. Such swaps stay out of `broll/clips.json` (its card-shaped
 hole would cover the speaker); captions are hidden over them as usual.
 
@@ -69,7 +69,7 @@ hole would cover the speaker); captions are hidden over them as usual.
 {"swaps": [
   {"name": "S1-не-слышит", "in": 5.52, "out": 8.97, "note": "«не слышит звук, и эффекты ставит вслепую»",
    "items": [{"text": "не слышит", "font": "display", "size": 150, "y": 1000, "t": 5.80, "kind": "pop"},
-             {"text": "звук", "font": "italic", "size": 112, "y": 830, "t": 6.40, "kind": "line", "color": "#B79CFF"}]}]}
+             {"text": "звук", "font": "italic", "size": 112, "y": 830, "t": 6.40, "kind": "line", "color": "accent"}]}]}
 ```
 
 | field | meaning |
@@ -80,7 +80,7 @@ hole would cover the speaker); captions are hidden over them as usual.
 | `items[].y` | centre of the line in the frame; x is always the frame centre |
 | `items[].t` | the start of the word it shows; the item comes in over 0.42 s out of a blur and stays to the swap's end |
 | `items[].kind` | `pop` — spring scale 0.86 → 1; `line` (default) — rises 26 px |
-| `items[].color` | `#RRGGBB`, default `#F5F3FA`; the accent line `#B79CFF` |
+| `items[].color` | `accent` (the reel's palette), `signature` (the violet brand word), `ink` (default) or `#RRGGBB` |
 | `name`, `note` | labels only |
 
 The head top sits around y 1020–1090 (×1.1 from the frame bottom): as approved, the big word 150–172 px

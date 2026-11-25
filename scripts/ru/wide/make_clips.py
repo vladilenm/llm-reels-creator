@@ -6,8 +6,8 @@
 Два вида клипов (схема — .claude/skills/reel-wide/references/config.md):
   kits  — screen-kit: заголовки по разделам (titles, окно между ними не мигает) + окно, которое играет кадры
           render_screen.py 1:1; переходы между шотами whip / blur / cut.
-  swaps — смена фона для OBS-карточки: всё вокруг карточки камеры уходит в тёмный фирменный фон (#0E0B14,
-          фиолетовое свечение), карточка — прозрачное окно, крупный текст над ней. Без маски.
+  swaps — смена фона для OBS-карточки: всё вокруг карточки камеры уходит в тёмный фирменный фон (background палитры,
+          свечение в цвете палитры), карточка — прозрачное окно, крупный текст над ней. Без маски.
           items: ln (Golos 600) · big (Spectral курсив, свечение) · num (Plex Mono) · pill (ссылка);
           kind: line — мягкое появление, pop — пружина, count — счётчик 0 → число; fade_out: false — до конца;
           fade_in: false — тёмный слой сразу (вплотную после тёмной врезки, иначе в карточке видна врезка).
@@ -16,8 +16,11 @@
 import json, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import project
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import palette  # noqa: E402
 
 P = project(sys.argv[1]); B = P / "broll"
+BR = palette.brand_for(P)   # brand.md + палитра ролика (pick-palette.mjs): тёмный фон, свечение и крупный текст в её цвете
 cfg = json.loads((B / "clips.json").read_text())
 SH = {s["id"]: s for s in json.loads((B / "shots.json").read_text())}
 lay = cfg.get("layout", {})
@@ -38,20 +41,23 @@ def kit(k):
     return {"id": k["name"], "title": k["name"], "line": "", "in": IN, "out": OUT, "kind": "panel", "file": f"{k['name']}.mov"}
 
 
-SWAP_CSS = """<style>
+SWAP_CSS_T = """<style>
 #sw{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none;overflow:hidden}
 /* смена фона: всё вокруг карточки камеры уходит в тёмный фирменный фон, карточка — прозрачное окно */
-#sw .hole{position:absolute;left:48px;top:1100px;width:985px;height:900px;border-radius:68px;box-shadow:0 0 0 3000px #0E0B14}
-#sw .glow{position:absolute;left:0;top:0;width:1080px;height:1100px;background:radial-gradient(70% 55% at 50% 100%,rgba(124,58,237,.42) 0%,rgba(124,58,237,.12) 45%,rgba(0,0,0,0) 72%)}
-#sw .edge{position:absolute;left:48px;top:1100px;width:985px;height:900px;border-radius:68px;box-shadow:0 0 0 2px rgba(183,156,255,.75),0 0 46px 6px rgba(124,58,237,.45)}
-#sw .ln{position:absolute;left:0;width:1080px;text-align:center;font-family:"SK Sans",sans-serif;font-weight:600;font-size:62px;letter-spacing:-.02em;line-height:1;color:#F5F3FA;white-space:nowrap;transform-origin:50% 50%}
-#sw .big{position:absolute;left:0;width:1080px;text-align:center;font-family:"SK Serif",serif;font-style:italic;font-weight:600;line-height:1.05;letter-spacing:-.02em;color:#B79CFF;white-space:nowrap;transform-origin:50% 70%;
-  text-shadow:0 0 40px rgba(183,156,255,.55),0 0 110px rgba(124,58,237,.55)}
-#sw .num{position:absolute;left:0;width:1080px;text-align:center;font-family:"SK Mono",monospace;font-weight:500;line-height:1;letter-spacing:-.04em;color:#B79CFF;white-space:nowrap;transform-origin:50% 60%;
-  text-shadow:0 0 40px rgba(183,156,255,.5),0 0 110px rgba(124,58,237,.5)}
-#sw .pill{position:absolute;left:50%;transform-origin:50% 50%;padding:14px 30px;border-radius:18px;background:rgba(183,156,255,.12);box-shadow:0 0 0 2px rgba(183,156,255,.55);
-  font-family:"SK Mono",monospace;font-weight:500;font-size:40px;line-height:1;color:#F5F3FA;white-space:nowrap}
+#sw .hole{position:absolute;left:48px;top:1100px;width:985px;height:900px;border-radius:68px;box-shadow:0 0 0 3000px {bg}}
+#sw .glow{position:absolute;left:0;top:0;width:1080px;height:1100px;background:radial-gradient(70% 55% at 50% 100%,rgba({al},.28) 0%,rgba({al},.08) 45%,rgba(0,0,0,0) 72%)}
+#sw .edge{position:absolute;left:48px;top:1100px;width:985px;height:900px;border-radius:68px;box-shadow:0 0 0 2px rgba({al},.75),0 0 46px 6px rgba({al},.45)}
+#sw .ln{position:absolute;left:0;width:1080px;text-align:center;font-family:"SK Sans",sans-serif;font-weight:600;font-size:62px;letter-spacing:-.02em;line-height:1;color:{ink};white-space:nowrap;transform-origin:50% 50%}
+#sw .big{position:absolute;left:0;width:1080px;text-align:center;font-family:"SK Serif",serif;font-style:italic;font-weight:600;line-height:1.05;letter-spacing:-.02em;color:{accl};white-space:nowrap;transform-origin:50% 70%;
+  text-shadow:0 0 40px rgba({al},.55),0 0 110px rgba({al},.55)}
+#sw .num{position:absolute;left:0;width:1080px;text-align:center;font-family:"SK Mono",monospace;font-weight:500;line-height:1;letter-spacing:-.04em;color:{accl};white-space:nowrap;transform-origin:50% 60%;
+  text-shadow:0 0 40px rgba({al},.5),0 0 110px rgba({al},.5)}
+#sw .pill{position:absolute;left:50%;transform-origin:50% 50%;padding:14px 30px;border-radius:18px;background:rgba({al},.12);box-shadow:0 0 0 2px rgba({al},.55);
+  font-family:"SK Mono",monospace;font-weight:500;font-size:40px;line-height:1;color:{ink};white-space:nowrap}
 </style>"""
+_rgb = lambda h: ",".join(str(x) for x in palette.rgb(h))
+SWAP_CSS = (SWAP_CSS_T.replace("{bg}", BR.get("background", "#0B0B0C")).replace("{accl}", BR.get("accent_light", "#B79CFF"))
+            .replace("{al}", _rgb(BR.get("accent_light", "#B79CFF"))).replace("{ink}", BR.get("ink", "#F4F4F2")))
 
 
 def swap(s):

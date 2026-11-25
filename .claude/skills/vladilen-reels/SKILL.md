@@ -13,10 +13,10 @@ sound is checked by the human, and every report says so.
 ## Invocation
 
 ```
-/reel <file> [— brief in one line] [--mode kit|full] [--review-cuts] [--density light|medium|heavy] [--slug name] [--remake <remake project>] [--principles]
+/reel <file> [— brief in one line] [--mode kit|full] [--review-cuts] [--density light|medium|heavy] [--slug name] [--remake <remake project>] [--principles] [--palette violet|indigo|lime|champagne|coral]
 ```
 
-Defaults: `--mode kit`, `--density medium`, ГЕЙТ A off, principles off. Without `--slug`, pick a
+Defaults: `--mode kit`, `--density medium`, ГЕЙТ A off, principles off, palette picked by the reel's topic. Without `--slug`, pick a
 short Latin kebab-case slug from the brief (`agents-10h`). The project is
 `video-projects/<YYYY-MM-DD>-<slug>/`.
 
@@ -189,6 +189,11 @@ offer on the preview next to the card, never a silent switch.
 
 ### S3 Драматургия — ГЕЙТ B, always stop
 
+**Palette first** (`references/palettes.md`): one palette per reel, the second colour of every graphic; the violet
+brand word stays. `node scripts/ru/pick-palette.mjs $P [--palette <key> | --topic <key>]` — the customer's
+`--palette` wins, else match the topic to `brand.md` `palette_topics`, else the script rotates. Name the palette and
+why in ГЕЙТ B; «другую палитру» there only reruns the script.
+
 Follow `short-form-edit`'s opening rules on the clean transcript:
 
 - The question: «убеждают ли первые 3 секунды досмотреть?»
@@ -228,6 +233,10 @@ exist, so run it again after S4/S4b, once the accents exist, before the preview;
 the preview report.
 
 ### S4 Графика — no stop
+
+**Подача по демо** (`references/palettes.md`, раздел «Подача»): hero-слово 1–2 раза, заголовки 84/92, плашки
+`chips` для списков названий вместо значков, крупная цифра с маркером, белый кадр 1–2 раза. Палитра без этих приёмов
+даёт «то же самое, только раскрашенное» (заказчик, 2026-11-23).
 
 Build each approved event with **motion-broll** (read its `reference/engine-api.md`
 and examples first). Vertical: every clip uses `W:1080,H:1920` and the source fps.

@@ -18,6 +18,8 @@ ROOT = HERE.parents[2]
 ENGINE = ROOT / '.claude/skills/motion-broll/engine'
 sys.path.insert(0, str(ENGINE))
 import build as engine  # noqa: E402
+sys.path.insert(0, str(HERE.parent / 'lib'))
+import palette as pal  # noqa: E402
 
 
 DEFAULT_FONTS = {
@@ -27,19 +29,16 @@ DEFAULT_FONTS = {
 }
 
 
-def brand_json():
-    for name in ('brand.md', 'brand.example.md'):
-        p = ROOT / 'brand' / name
-        if p.exists():
-            m = re.search(r'```json\s*\n(.*?)\n```', p.read_text(encoding='utf-8'), re.S)
-            if m:
-                return json.loads(m.group(1))
-    return {}
+def brand_json(where=None):
+    """brand.md tokens with the reel's palette applied (scripts/ru/lib/palette.py); `where` is any path inside the project."""
+    return pal.brand_for(pal.project_of(where) if where else None)
 
 
 def brand_tokens(b=None):
     b = brand_json() if b is None else b
-    return {k: b[k] for k in ('accent', 'accent_light', 'accent_soft', 'background', 'ink', 'glow', 'canvas') if k in b}
+    keys = ('accent', 'accent_light', 'accent_soft', 'signature', 'signature_light', 'background', 'ink', 'glow', 'canvas',
+            'surface', 'giant', 'palette')
+    return {k: b[k] for k in keys if k in b}
 
 
 def font_face(family, path, weight, style='normal'):
@@ -72,7 +71,7 @@ def brand_faces(b):
 
 
 def kit_head(fragment_dir, out_dir):
-    b = brand_json()
+    b = brand_json(out_dir)
     faces = brand_faces(b)
     base = os.path.relpath(fragment_dir, out_dir).replace(os.sep, '/') + '/'
     pre = f"window.SK={{BRAND:{json.dumps(brand_tokens(b))},BASE:{json.dumps(base)}}};\n"

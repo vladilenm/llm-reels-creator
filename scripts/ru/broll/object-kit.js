@@ -40,11 +40,20 @@ const pts = (list) => list.map(([x, y, z]) => OK.iso(x, y, z).map(f1).join(','))
 const tag = (id) => (id ? ` data-p="${id}"` : '');
 const at = (x, y, z) => OK.iso(x, y, z).map(f1);
 
+// colours from SK.BRAND (brand.md with the reel's palette, build.py): lines and the one accented face take the palette;
+// `sig` is the violet brand word (the italic title line), never the palette.
+const BR = OK.BR = Object.assign({accent: '#7C3AED', accent_light: '#B79CFF', background: '#0B0B0C', ink: '#F4F4F2',
+  surface: '#17161B', canvas: '#F4F4F1'}, (window.SK || {}).BRAND || {});
+const hx = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const mixh = (a, b, u) => '#' + hx(a).map((x, i) => Math.round(x + (hx(b)[i] - x) * u).toString(16).padStart(2, '0')).join('');
+OK.rgb = (h) => hx(h).join(',');
 OK.THEMES = {
-  night: {line: '#B79CFF', ink: '#F5F3FA', left: '#1A1428', right: '#221B33', top: '#2C2342', accent: '#7C3AED',
-          label: '#F5F3FA', on: '#B79CFF', dim: 'rgba(245,243,250,.42)', glow: '183,156,255'},
-  light: {line: '#17141C', ink: '#17141C', left: '#E4DFEC', right: '#F1EEF6', top: '#FFFFFF', accent: '#7C3AED',
-          label: '#17141C', on: '#7C3AED', dim: 'rgba(23,20,28,.38)', glow: '124,58,237'},
+  night: {line: BR.accent_light, ink: BR.ink, left: BR.surface, right: mixh(BR.surface, BR.ink, .05), top: mixh(BR.surface, BR.ink, .1),
+          accent: BR.accent, label: BR.ink, on: BR.accent_light, dim: `rgba(${OK.rgb(BR.ink)},.42)`, glow: OK.rgb(BR.accent_light),
+          sig: BR.signature_light || '#B79CFF'},
+  light: {line: '#141416', ink: '#141416', left: '#E4E4E0', right: '#F1F1EE', top: '#FFFFFF', accent: BR.accent,
+          label: '#141416', on: BR.accent, dim: 'rgba(20,20,22,.38)', glow: OK.rgb(BR.accent),
+          sig: BR.signature || '#7C3AED'},
 };
 OK.css = (name) => {
   const T = OK.THEMES[name];

@@ -82,22 +82,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from deshine import deshine                                   # noqa: E402
 
 
-def load_brand():
-    """JSON block of brand/brand.md (or the shipped example); {} when neither exists."""
-    import re
-    for name in ("brand.md", "brand.example.md"):
-        p = os.path.join(ROOT, "brand", name)
-        if os.path.exists(p):
-            m = re.search(r"```json\s*\n(.*?)\n```", open(p, encoding="utf-8").read(), re.S)
-            if m: return json.loads(m.group(1))
-    return {}
+sys.path.insert(0, os.path.join(ROOT, "scripts", "ru", "lib"))
+import palette as _palette                                     # noqa: E402
 
 
-BRAND = load_brand()
-BRAND_BG0 = BRAND.get("background", "#0E0B14")    # dark brand background
-BRAND_BG1 = BRAND.get("glow", "#1E1630")          # the purple glow behind the speaker
-BRAND_CANVAS = BRAND.get("canvas", "#ECEAF2")     # light flat background for textmask / split
-BRAND_ACCENT_DARK = BRAND.get("accent_light", "#B79CFF")
+def set_brand(project=None):
+    """brand.md tokens with the reel's palette (scripts/ru/lib/palette.py) → the module-wide colours."""
+    global BRAND, BRAND_BG0, BRAND_BG1, BRAND_CANVAS, BRAND_ACCENT_DARK
+    BRAND = _palette.brand_for(project)
+    BRAND_BG0 = BRAND.get("background", "#0B0B0C")    # dark base
+    BRAND_BG1 = BRAND.get("glow", "#1C1530")          # the palette's glow behind the speaker
+    BRAND_CANVAS = BRAND.get("canvas", "#F4F4F1")     # light flat background for textmask / split
+    BRAND_ACCENT_DARK = BRAND.get("accent_light", "#B79CFF")
+
+
+set_brand()
 
 
 def hexc(h):
@@ -173,7 +172,7 @@ class Grade:
         ref = g.get("ref", "median")
         mt, st = (np.median(mu, 0), np.median(sd, 0)) if ref == "median" else (mu[int(ref)], sd[int(ref)])
         x = np.arange(256, dtype=np.float32)
-        tint = (np.array(hexc(BRAND_BG1), np.float32) - np.mean(hexc(BRAND_BG1))) * 0.9   # purple, zero-mean
+        tint = (np.array(hexc(BRAND_BG1), np.float32) - np.mean(hexc(BRAND_BG1))) * 0.9   # the palette's glow hue, zero-mean
         self.bounds, self.luts, self.report = bounds, [], []
         for m, d in zip(mu, sd):
             gain = np.clip(st / d, 0.85, 1.2); shift = np.clip(mt - m, -20, 20)
@@ -932,6 +931,7 @@ def main():
     if not a:
         print(__doc__ or "usage: fx_picture.py <project> [--stills t,...] [--validate]"); sys.exit(1)
     P = os.path.abspath(a[0])
+    set_brand(P)
     cfg, joins, errs = load_config(P)
     if errs or "--validate" in a:
         for e in errs: print("ERROR", e)

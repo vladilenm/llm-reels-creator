@@ -97,7 +97,9 @@ node scripts/ru/footage-check.mjs <remake project>     # take, recordings, head 
   (`--look relocate`) only as a choice on the preview, and only if the masks hold in motion.
 
 Reel project: `node scripts/ru/intake.mjs <take.file> --slug <slug> --brief "<one line from the
-remake BRIEF.md>" --mode full --remake <remake project>`, then `vladilen-reels` S1–S6 with:
+remake BRIEF.md>" --mode full --remake <remake project>`, then the palette
+(`vladilen-reels/references/palettes.md`: `pick-palette.mjs <reel> [--palette <key> | --topic <key>]`, named in the
+preview report; the same palette for every `--audiences` variant of one take), then `vladilen-reels` S1–S6 with:
 S2 — keep the last complete take of each line, pauses by the standard S2 envelope pass in `vladilen-reels`,
 the first frame with open eyes; light-style OBS takes use `obs_relocate.py` (card on canvas),
 night-style takes keep `night_base.py` in S4b. S3 — `PLAN.json` straight from `SCRIPT.md`,

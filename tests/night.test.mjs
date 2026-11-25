@@ -69,8 +69,8 @@ test("object kit: true isometric projection, iso circles, six objects with a box
     assert.match(svg, /data-p="/, k);
     assert.doesNotMatch(svg, /NaN|undefined/, k);
   }
-  assert.match(OK.css("night"), /\.ok-night \.fl\{fill:#1A1428/);
-  assert.match(OK.css("light"), /\.ok-light \.ln\{fill:none;stroke:#17141C/);
+  assert.match(OK.css("night"), /\.ok-night \.fl\{fill:#17161B/);
+  assert.match(OK.css("light"), /\.ok-light \.ln\{fill:none;stroke:#141416/);
 });
 
 // every object of a batch: drawn in both themes, every pose extreme (t 0.2: all states 0; t 1.6: all 1) stays
@@ -161,7 +161,7 @@ test("object scene: ghost → glass, the label lights with the active item, link
     const lift = await c.at(1.8, () => document.querySelector('#ok-item-db [data-p="d2"]').getAttribute("transform"));
     assert.ok(-Number(/translate\(0 (-?[\d.]+)\)/.exec(lift)[1]) >= 20, lift);
     const col = (id) => getComputedStyle(document.getElementById(`ok-label-${id}`)).color;
-    assert.equal(await c.at(0.95, col, "db"), "rgb(245, 243, 250)");
+    assert.equal(await c.at(0.95, col, "db"), "rgb(244, 244, 242)");
     assert.equal(await c.at(2.0, col, "db"), "rgb(183, 156, 255)");
     assert.ok(+(await c.at(1.8, () => document.getElementById("ok-check-db").style.opacity)) > 0.9);
     assert.ok(parseFloat(await c.at(1.3, () => document.getElementById("ok-link-0").style.strokeDashoffset)) < 1);
@@ -381,12 +381,12 @@ test("object scene full: light canvas wipes over the night, counter counts, obje
     items: [{ id: "db", kind: "database", x: 540, y: 1180, size: 230, tin: 0.3, ghost: false }],
     words: [{ text: "тест", font: "display", size: 120, y: 1500, t: 0.2 }] }));
   try {
-    assert.equal(await c.at(0, () => getComputedStyle(document.getElementById("stage")).backgroundColor), "rgb(14, 11, 20)");
+    assert.equal(await c.at(0, () => getComputedStyle(document.getElementById("stage")).backgroundColor), "rgb(11, 11, 12)");
     const flip = () => +/inset\(0(?:px)? ([\d.]+)%/.exec(document.getElementById("ok-flip").style.clipPath)[1];
     assert.ok(await c.at(0.02, flip) > 50);
     assert.ok(await c.at(0.6, flip) < 1);
     assert.equal((await c.at(1.2, () => document.getElementById("ok-count").firstChild.textContent)).replace(/\s/g, ""), "5220123");
-    assert.equal(await c.at(1.2, () => getComputedStyle(document.querySelector("#ok-item-db polygon, #ok-item-db path")).stroke), "rgb(23, 20, 28)");
+    assert.equal(await c.at(1.2, () => getComputedStyle(document.querySelector("#ok-item-db polygon, #ok-item-db path")).stroke), "rgb(20, 20, 22)");
     assert.deepEqual(c.errors, []);
   } finally { await c.browser.close(); }
 });
@@ -469,11 +469,11 @@ test("screen kit night: glass list rows, a night card, a pulled name flies to it
   let c = await openClip(sk({ T: 2, mode: "card", theme: "night", tin: 0, title: { l1: "Три", l2: "ссылки", y: 260, tin: 0 }, win: { tin: 999 },
     list: { y: 500, w: 760, row: 92, items: [{ name: "Openverse API", stars: "411", t: 0.2 }, { name: "Real SFX", t: 0.3 }] } }), files);
   try {
-    assert.equal(await c.at(1, () => getComputedStyle(document.querySelector(".sk-rp")).backgroundColor), "rgb(26, 20, 40)", "glass row");
+    assert.equal(await c.at(1, () => getComputedStyle(document.querySelector(".sk-rp")).backgroundColor), "rgb(23, 22, 27)", "glass row");
     assert.ok((await c.at(1, () => getComputedStyle(document.querySelector(".sk-rp")).boxShadow)).includes("3px"), "3 px ring on the row");
     const star = await c.at(1, () => { const s = getComputedStyle(document.querySelector(".sk-rs")); return [s.boxShadow, s.fontSize]; });
     assert.ok(star[0].includes("3px") && star[1] === "30px", `star pill: ring 3 px, label 30 px ${star}`);
-    assert.equal(await c.at(1, () => getComputedStyle(document.querySelector(".sk-rt")).color), "rgb(245, 243, 250)");
+    assert.equal(await c.at(1, () => getComputedStyle(document.querySelector(".sk-rt")).color), "rgb(244, 244, 242)");
     assert.ok(await c.at(1, () => !!document.querySelector("#sk .sk-grid")), "the night card has the grid");
     assert.deepEqual(c.errors, []);
   } finally { await c.browser.close(); }
@@ -746,7 +746,9 @@ for i in range(10):
   assert.equal(r.status, 0, r.stderr + r.stdout);
   assert.ok(pixel(out, 7, 540, 1500)[0] > 170, "card shows the camera");
   const sum = (p) => p[0] + p[1] + p[2];
-  assert.ok(sum(pixel(out, 7, 47, 1300)) > sum(pixel(out, 7, 20, 1300)) + 60, "card frame line");
+  // glossy card (2026-11-23): a light edge inside the card, a soft shadow around it
+  assert.ok(sum(pixel(out, 7, 49, 1300)) > sum(pixel(out, 7, 20, 1300)) + 60, "card edge");
+  assert.ok(sum(pixel(out, 7, 30, 1300)) <= sum(pixel(out, 7, 3, 1300)), "shadow around the card");
 });
 
 test("night_base: masks are found by frame name, a clip shorter than its window is held, a missing accent file stops the run", { timeout: 120000 }, () => {
@@ -1350,4 +1352,44 @@ test("assemble: warns about overlapping glow windows and about a base older than
   assert.equal(stale.length, 1, stale.join("\n"));
   assert.match(stale[0], /night_base\.py/);
   assert.match(stale[0], /back/);
+});
+
+// ---------- the demo's elements (2026-11-23) ----------
+
+test("object scene: titles 84/92 px (long lines shrink), chips light and get crossed out, the hero word is glossy, a marker under a number", { timeout: 60000 }, async () => {
+  const c = await openClip(scene({ T: 3, mode: "full", theme: "night",
+    chapter: { idx: "КОД", l1: "Для Claude:", l2: "что правда работает", y: 400, tin: 0 },
+    chips: { y: 700, tin: 0, items: [{ text: "L99", on: 0.5 }, { text: "OODA", strike: 0.5 }] },
+    words: [{ text: "ultra", font: "display", size: 290, y: 1000, t: 0, gloss: true },
+            { text: "1 из 5", font: "mono", size: 170, y: 1300, t: 0, marker: true }] }));
+  try {
+    const px = (sel) => getComputedStyle(document.querySelector(sel)).fontSize;
+    assert.equal(await c.at(1, px, ".okt1"), "84px");
+    assert.equal(await c.at(1, px, ".okt2"), "92px");
+    const chip = (i) => { const e = document.querySelectorAll(".okchip")[i], s = getComputedStyle(e); return [s.backgroundColor, s.textDecorationLine]; };
+    const [bgOn] = await c.at(1, chip, 0), [bgOff] = await c.at(0.2, chip, 0);
+    assert.notEqual(bgOn, bgOff, "the chip fills when it lights");
+    assert.equal((await c.at(1, chip, 1))[1], "line-through", "a struck chip is crossed out");
+    const w = (i) => { const s = getComputedStyle(document.querySelectorAll(".okw")[i]); return [s.backgroundImage, s.color, s.filter]; };
+    const [img, col, filt] = await c.at(1.5, w, 0);
+    assert.match(img, /linear-gradient/); assert.equal(col, "rgba(0, 0, 0, 0)"); assert.match(filt, /drop-shadow/);
+    assert.match((await c.at(1.5, w, 1))[0], /linear-gradient/, "marker stripe");
+  } finally { await c.browser.close(); }
+  const long = await openClip(scene({ T: 1, mode: "panel", theme: "night", chapter: { idx: "x", l1: "Очень длинный заголовок про всё на свете", l2: "y", y: 400, tin: 0 } }));
+  try { assert.ok(parseInt(await long.at(0.5, () => getComputedStyle(document.querySelector(".okt1")).fontSize)) < 84, "a long title shrinks"); }
+  finally { await long.browser.close(); }
+});
+
+test("kinetic captions (future: plain): every word white from the start, the spoken word in the palette colour and back", async () => {
+  const { kineticGroups, kineticConfig, kineticHtml } = await import("../scripts/ru/make-captions.mjs");
+  const { applyPalette, loadBrand } = await import("../scripts/ru/lib/brand.mjs");
+  const brand = applyPalette(loadBrand(), "lime");
+  const words = [{ text: "Раз", start: 0, end: 0.3 }, { text: "два", start: 0.35, end: 0.6 }, { text: "три", start: 0.7, end: 0.9 }];
+  const ov = { style: "kinetic", kinetic: { theme_default: "dark" } };
+  const k = kineticConfig(brand, ov);
+  assert.equal(k.future, "plain");
+  assert.equal(k.dark.active, brand.captions.active_color);
+  const html = kineticHtml(kineticGroups({ words }, k, ov), { duration: 2, brand, fontUrl: "a.ttf", accentUrl: "b.ttf", overrides: ov });
+  assert.doesNotMatch(html, /blur\(3px\)/, "no blurred future words");
+  assert.match(html, new RegExp(`color:"${brand.captions.active_color}"`), "the spoken word lights in the palette colour");
 });

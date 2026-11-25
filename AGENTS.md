@@ -172,6 +172,9 @@ reel per target group from one take: an opening per audience over one shared bod
 - Priority when rules conflict: the customer's words in the current message →
   `lessons.md` → `brand/brand.md` → `vladilen-reels` → chassis skills → other skills.
 - Educational speech: let phrases breathe; never turn it into a sizzle cut.
+- One palette per reel (`brand.md` `palettes`: violet, indigo, lime, champagne, coral) — the second colour of its
+  graphics; the violet brand word stays. `--palette <key>` on `/reel`, `/remake-fast`, `/reel-wide`, else picked by
+  topic: `node scripts/ru/pick-palette.mjs` (`.claude/skills/vladilen-reels/references/palettes.md`).
 - Every reel opens with the whole frame flying in for half a second under the one brand «вжух» (`brand/sfx/open.json`):
   `vladilen-reels` S4b, `fx.json` `open`, on by default; switch it off only when the customer says so.
 - Never invent facts, numbers, results or testimonials.

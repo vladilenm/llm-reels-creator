@@ -65,8 +65,8 @@ Shared constants live in `scripts/ru/wide/common.py`.
 - **Marks, baked into the frames**: `hl` sweeps under the exact words as he says them (the English UI
   words he paraphrases in Russian), `ring` on the thing he acts on (copied link, sent message, typed
   command, result file, a number in the figure). One mark at a time where possible.
-- **Background swaps 2–3 per reel**, around the card (dark #0E0B14 + purple glow, big text above the
-  card): a number or time jump («Спустя / 40 / минут» with a counter and the reel's one `hit`), the main
+- **Background swaps 2–3 per reel**, around the card (the palette's dark base + its glow, big text in
+  its colour above the card): a number or time jump («Спустя / 40 / минут» with a counter and the reel's one `hit`), the main
   claim («для научных работ»), the CTA. Each ≥ 1.2 s, the key word on screen ≥ 0.6 s; captions hidden.
 - **Opening zoom** (since 2026-10-28): the first 0.5 s the whole finished frame flies in from 0.82 to full size with a zoom
   blur, its own blurred edges around it (no black frame), under the one brand «вжух» (`brand/sfx/open.json`); `assemble.mjs` does it (`scripts/ru/fx/open_zoom.py`), `fx.json`
@@ -117,7 +117,9 @@ python3 scripts/ru/wide/tmap.py $P <clean t …>             # clean ↔ src, jo
 CTA) and its `captions` block (kinetic, `y_keys [{at:0, y:985}]`, one accent word per phrase, `hide` over
 every swap). Pick the hook as in «The format». Write `DESIGN.md` briefly (promise, hook, loops).
 
-**W4 · window and clips**
+**W4 · window and clips** — palette first (`vladilen-reels/references/palettes.md`):
+`node scripts/ru/pick-palette.mjs $P [--palette <key> | --topic <key>]`, named in the preview report; clips, swaps,
+marks and the night base take its colours.
 ```bash
 python3 scripts/ru/wide/native.py $P <src t …>             # gridded native frames for coordinates
 python3 scripts/ru/wide/native.py $P <src t> --text x0,y0,x1,y1   # exact word rects for hl / ring

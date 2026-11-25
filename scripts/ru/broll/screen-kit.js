@@ -33,47 +33,51 @@
 (function(){
 const SK = window.SK = window.SK || {};
 const {clamp, eo, eio} = M;
-const B = SK.BRAND || {accent:'#7C3AED', accent_light:'#B79CFF', accent_soft:'#EDE6FF', background:'#0E0B14', ink:'#F5F3FA'};
-const W = 1080, H = 1920, INK_DARK = '#17141C';
+// SK.BRAND: brand.md with the reel's palette applied (build.py). accent* = the palette's colour; signature* = the violet
+// brand word (the italic title line), never recoloured by a palette.
+const B = Object.assign({accent:'#7C3AED', accent_light:'#B79CFF', accent_soft:'#EDE6FF', background:'#0B0B0C', ink:'#F4F4F2', surface:'#17161B'}, SK.BRAND || {});
+B.signature = B.signature || '#7C3AED'; B.signature_light = B.signature_light || '#B79CFF';
+const W = 1080, H = 1920, INK_DARK = '#141416';
 const rgba = (hex, a)=>{const [r,g,b]=M.hex(hex); return `rgba(${r},${g},${b},${a})`;};
+SK.fitPx = (txt, max, k, w = 1000) => Math.max(40, Math.min(max, Math.floor(w / Math.max(1, String(txt || '').length * k))));
 const url = (p)=>/^(data:|file:|https?:|\/)/.test(p) ? p : (SK.BASE || '') + p;
 
 const css = `
 #sk{position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;font-family:'SK Sans','Geist',sans-serif;z-index:5}
 #sk .a{position:absolute}
 .sk-haze{left:0;top:0;width:${W}px;height:${H}px;background:linear-gradient(180deg,rgba(255,255,255,.66) 0%,rgba(255,255,255,.5) 34%,rgba(255,255,255,.18) 50%,rgba(255,255,255,0) 60%)}
-.sk-glow{left:0;top:0;width:${W}px;height:${H}px;background:radial-gradient(120% 55% at 50% 108%,${rgba(B.accent,.42)} 0%,${rgba(B.accent,.12)} 45%,rgba(0,0,0,0) 70%),radial-gradient(90% 40% at 50% -8%,${rgba(B.accent_light,.14)} 0%,rgba(0,0,0,0) 60%)}
-.sk-t1{left:0;width:${W}px;text-align:center;font-weight:700;font-size:56px;letter-spacing:-.02em;line-height:1;color:${INK_DARK};white-space:nowrap}
+.sk-glow{left:0;top:0;width:${W}px;height:${H}px;background:radial-gradient(120% 55% at 50% 108%,${rgba(B.accent_light,.28)} 0%,${rgba(B.accent_light,.08)} 45%,rgba(0,0,0,0) 70%),radial-gradient(90% 40% at 50% -8%,${rgba(B.accent_light,.14)} 0%,rgba(0,0,0,0) 60%)}
+.sk-t1{left:0;width:${W}px;text-align:center;font-weight:700;font-size:84px;letter-spacing:-.02em;line-height:1;color:${INK_DARK};white-space:nowrap}
 .sk-t2w{left:0;width:${W}px;display:flex;justify-content:center}
-.sk-t2{position:relative;padding:6px 26px 14px;border-radius:16px;background:${B.accent};color:#fff;font-family:'SK Serif',serif;font-style:italic;font-weight:600;font-size:68px;line-height:1;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 10px 30px -10px ${rgba(B.accent,.6)}}
+.sk-t2{position:relative;padding:6px 26px 14px;border-radius:16px;background:${B.signature};color:#fff;font-family:'SK Serif',serif;font-style:italic;font-weight:600;font-size:68px;line-height:1;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 10px 30px -10px ${rgba(B.signature,.6)}}
 .sk-ic{border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px;letter-spacing:-.02em;overflow:hidden}
 .sk-ic img{width:100%;height:100%;object-fit:contain}
 .sk-win{border-radius:26px;background:#fff;overflow:hidden;transform-origin:50% 50%}
-.sk-bar{position:absolute;left:0;top:0;right:0;background:#F7F6FA;border-bottom:1px solid #ECE9F2}
+.sk-bar{position:absolute;left:0;top:0;right:0;background:#F7F7F5;border-bottom:1px solid #ECECE9}
 .sk-dot{position:absolute;top:50%;width:15px;height:15px;margin-top:-7.5px;border-radius:50%}
-.sk-url{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:32px;padding:0 22px;border-radius:10px;background:#EEECF3;color:#6B6577;font-weight:500;font-size:20px;line-height:32px;white-space:nowrap;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.sk-url{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:32px;padding:0 22px;border-radius:10px;background:#EEEEEB;color:#6B6B70;font-weight:500;font-size:20px;line-height:32px;white-space:nowrap;max-width:62%;overflow:hidden;text-overflow:ellipsis}
 .sk-cv{position:absolute;left:0}
-.sk-count{left:0;top:0;padding:22px 40px 24px;border-radius:30px;background:#fff;text-align:center;transform-origin:50% 50%;box-shadow:0 0 0 2px ${rgba(B.accent_light,.9)},0 24px 60px -18px rgba(25,12,50,.45)}
+.sk-count{left:0;top:0;padding:22px 40px 24px;border-radius:30px;background:#fff;text-align:center;transform-origin:50% 50%;box-shadow:0 0 0 2px ${rgba(B.accent_light,.9)},0 24px 60px -18px rgba(0,0,0,.4)}
 .sk-num{display:flex;justify-content:center;font-weight:800;font-size:128px;line-height:1;letter-spacing:-.04em;color:${B.accent};height:128px;overflow:hidden}
 .sk-col{display:inline-block;height:128px;overflow:hidden}
 .sk-col>div{display:flex;flex-direction:column}
 .sk-col span{height:128px;display:block}
-.sk-lbl{margin-top:8px;font-weight:600;font-size:30px;color:#6B6577;white-space:nowrap}
+.sk-lbl{margin-top:8px;font-weight:600;font-size:30px;color:#6B6B70;white-space:nowrap}
 .sk-pg{position:absolute;top:50%;right:18px;transform:translateY(-50%);height:30px;padding:0 14px;border-radius:15px;background:${INK_DARK};color:#fff;font-family:'SK Mono',monospace;font-weight:500;font-size:18px;line-height:30px;white-space:nowrap}
 .sk-row{height:62px;display:flex;align-items:center;gap:18px}
-.sk-rn{width:44px;text-align:right;font-family:'SK Mono',monospace;font-weight:500;font-size:34px;color:#A39DB0}
-.sk-rp{flex:1;height:62px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:16px;padding:0 22px;box-shadow:0 0 0 1.5px #E3DFEA,0 10px 26px -14px rgba(30,15,60,.35)}
+.sk-rn{width:44px;text-align:right;font-family:'SK Mono',monospace;font-weight:500;font-size:34px;color:#A3A3A8}
+.sk-rp{flex:1;height:62px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:16px;padding:0 22px;box-shadow:0 0 0 1.5px #E3E3E0,0 10px 26px -14px rgba(0,0,0,.3)}
 .sk-rd{width:30px;height:30px;border-radius:9px;background:${B.accent_soft}}
 .sk-rt{font-weight:600;font-size:30px;color:${INK_DARK};letter-spacing:-.01em;white-space:nowrap}
-.sk-rs{height:62px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 20px;box-shadow:0 0 0 1.5px #E3DFEA,0 10px 26px -14px rgba(30,15,60,.35);font-weight:600;font-size:26px;color:#4A4458;white-space:nowrap}
+.sk-rs{height:62px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 20px;box-shadow:0 0 0 1.5px #E3E3E0,0 10px 26px -14px rgba(0,0,0,.3);font-weight:600;font-size:26px;color:#4A4A50;white-space:nowrap}
 .sk-rs b{font-family:'SK Mono',monospace;font-weight:500;color:${INK_DARK}}
 .sk-idx{left:0;width:${W}px;text-align:center;font-family:'SK Mono',monospace;font-weight:500;font-size:30px;letter-spacing:.06em;color:${B.accent_light};white-space:nowrap}
-.sk-edge{width:140px;height:3px;border-radius:2px;background:linear-gradient(90deg,${rgba(B.accent_light,0)},#F1E9FF,${rgba(B.accent_light,0)});box-shadow:0 0 14px 3px ${rgba(B.accent_light,.8)}}
+.sk-edge{width:140px;height:3px;border-radius:2px;background:linear-gradient(90deg,${rgba(B.accent_light,0)},#FFFFFF,${rgba(B.accent_light,0)});box-shadow:0 0 14px 3px ${rgba(B.accent_light,.8)}}
 .sk-draw{overflow:visible}
-.sk-grid{left:-200px;top:-200px;width:${W+400}px;height:${H+400}px;background-image:linear-gradient(${rgba(B.accent_light,.10)} 2px,transparent 2px),linear-gradient(90deg,${rgba(B.accent_light,.10)} 2px,transparent 2px);background-size:84px 84px}
-.sk-pull{border-radius:10px;transform-origin:0 0;box-shadow:0 0 0 3px ${rgba(B.accent_light,.6)},0 0 40px 6px ${rgba(B.accent,.45)}}
-.sk-ly{border-radius:26px;background:#1A1428;transform-origin:50% 50%;box-shadow:0 0 0 3px ${rgba(B.accent_light,.35)},0 0 40px 2px ${rgba(B.accent,.22)}}
-.sk-lyl{position:absolute;left:28px;top:16px;font-family:'SK Mono',monospace;font-weight:500;font-size:30px;color:rgba(245,243,250,.72)}
+.sk-grid{left:-200px;top:-200px;width:${W+400}px;height:${H+400}px;background-image:linear-gradient(${rgba(B.ink,.06)} 2px,transparent 2px),linear-gradient(90deg,${rgba(B.ink,.06)} 2px,transparent 2px);background-size:84px 84px}
+.sk-pull{border-radius:10px;transform-origin:0 0;box-shadow:0 0 0 3px ${rgba(B.accent_light,.6)},0 0 40px 6px ${rgba(B.accent_light,.32)}}
+.sk-ly{border-radius:26px;background:${B.surface};transform-origin:50% 50%;box-shadow:0 0 0 3px ${rgba(B.accent_light,.35)},0 0 40px 2px ${rgba(B.accent_light,.16)}}
+.sk-lyl{position:absolute;left:28px;top:16px;font-family:'SK Mono',monospace;font-weight:500;font-size:30px;color:${rgba(B.ink,.72)}}
 `;
 
 // keyed interpolation: [{t, v:[...], dur, ease}] → t => v; a new key starts from wherever the last one was
@@ -109,12 +113,14 @@ SK.run = (cfg)=>{
   const titles = (cfg.titles || (cfg.title ? [cfg.title] : [])).map((c)=>{
     const y = c.y ?? cfg.title?.y ?? 372;
     const t1 = el('a sk-t1'); t1.textContent = c.l1 || ''; t1.style.top = y+'px';
+    // titles 84/92 px (2026-11-23, the demo's scale); a long line shrinks to stay inside 1000 px
+    const p1 = SK.fitPx(c.l1, 84, 0.56); t1.style.fontSize = p1+'px';
     if(dark || night) t1.style.color = B.ink;
-    const w2 = el('a sk-t2w'); w2.style.top = (y+66)+'px';
-    const t2 = el('sk-t2', w2); const tx = el('', t2, 'span'); tx.textContent = c.l2 || '';
+    const w2 = el('a sk-t2w'); w2.style.top = (y+p1+12)+'px';
+    const t2 = el('sk-t2', w2); const tx = el('', t2, 'span'); tx.textContent = c.l2 || ''; t2.style.fontSize = SK.fitPx(c.l2, 92, 0.5, 940)+'px';
     let idx = null;
     if(night){
-      Object.assign(t2.style, {background:'transparent', boxShadow:'none', padding:'0 4px 8px', color:B.accent_light});
+      Object.assign(t2.style, {background:'transparent', boxShadow:'none', padding:'0 4px 8px', color:B.signature_light});
       if(c.idx){ idx = el('a sk-idx'); idx.style.top = (y-52)+'px'; }
     }
     return {c, t1, w2, t2, tx, idx};
@@ -148,17 +154,17 @@ SK.run = (cfg)=>{
   const wgeo = keyed(wkeys);
   const win = el('a sk-win');
   win.style.boxShadow = dark
-    ? `0 0 0 3px ${B.accent_light},0 0 46px 6px ${rgba(B.accent,.45)},0 30px 80px -20px rgba(0,0,0,.7)`
-    : `0 0 0 3px ${rgba(B.accent_light,.95)},0 0 40px 4px ${rgba(B.accent,.24)},0 26px 60px -22px rgba(30,15,60,.38)`;
+    ? `0 0 0 3px ${B.accent_light},0 0 46px 6px ${rgba(B.accent_light,.3)},0 30px 80px -20px rgba(0,0,0,.7)`
+    : `0 0 0 3px ${rgba(B.accent_light,.95)},0 0 40px 4px ${rgba(B.accent,.24)},0 26px 60px -22px rgba(0,0,0,.32)`;
   const barEl = el('sk-bar', win); barEl.style.height = bar+'px';
   ['#FF5F57','#FEBC2E','#28C840'].forEach((c,i)=>{const d=el('sk-dot',barEl); d.style.background=c; d.style.left=(22+i*25)+'px';});
   const urlEl = el('sk-url', barEl);
   let drawSvg = null, drawRect = null, edge = null;
   if(night){
-    win.style.background = '#1A1428';
-    win.style.boxShadow = `0 0 0 3px ${rgba(B.accent_light,.45)},0 0 44px 4px ${rgba(B.accent,.28)},0 30px 80px -20px rgba(0,0,0,.7)`;
+    win.style.background = B.surface;
+    win.style.boxShadow = `0 0 0 3px ${rgba(B.accent_light,.45)},0 0 44px 4px ${rgba(B.accent_light,.2)},0 30px 80px -20px rgba(0,0,0,.7)`;
     Object.assign(barEl.style, {background:'rgba(255,255,255,.04)', borderBottom:`1px solid ${rgba(B.accent_light,.18)}`});
-    Object.assign(urlEl.style, {background:'rgba(255,255,255,.06)', color:'rgba(245,243,250,.68)', fontFamily:"'SK Mono',monospace"});
+    Object.assign(urlEl.style, {background:'rgba(255,255,255,.06)', color:rgba(B.ink,.68), fontFamily:"'SK Mono',monospace"});
     if(wc.enter !== 'fly' && wc.enter !== 'grid'){
       drawSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); drawSvg.setAttribute('class', 'a sk-draw'); root.appendChild(drawSvg);
       drawRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -293,7 +299,7 @@ SK.run = (cfg)=>{
       if(m.kind==='hl'){
         const p = eio((t-m.t0)/(m.dur ?? 0.38));
         ctx.save(); ctx.globalCompositeOperation = night ? 'screen' : 'multiply'; ctx.globalAlpha=0.9*out;
-        ctx.fillStyle = night ? rgba(B.accent,.6) : dark ? rgba(B.accent_light,.55) : '#D9CBFF';
+        ctx.fillStyle = night ? rgba(B.accent_light,.42) : dark ? rgba(B.accent_light,.55) : B.accent_soft;
         rr(x-4, y-3, (w+8)*p, h+6, 6); ctx.fill(); ctx.restore();
       }else if(m.kind==='ring'){
         const a = M.S(t-m.t0, 16, 0.62), sc = 1.18-0.18*a, cx = x+w/2, cy = y+h/2;
@@ -357,10 +363,10 @@ SK.run = (cfg)=>{
       if(c.mono){ nm.style.fontFamily = "'SK Mono',monospace"; nm.style.fontWeight = 500; }
       if(it.stars!=null){ const st = el('sk-rs', r); st.innerHTML = '★ Star <b></b>'; st.querySelector('b').textContent = it.stars; if(c.rh) st.style.height = c.rh+'px'; }
       if(night){
-        Object.assign(pill.style, {background:'#1A1428', boxShadow:`0 0 0 3px ${rgba(B.accent_light,.35)},0 10px 26px -14px rgba(0,0,0,.6)`});
+        Object.assign(pill.style, {background:B.surface, boxShadow:`0 0 0 3px ${rgba(B.accent_light,.35)},0 10px 26px -14px rgba(0,0,0,.6)`});
         nm.style.color = B.ink; pill.firstChild.style.background = rgba(B.accent_light,.25);
         const st = r.querySelector('.sk-rs');
-        if(st){ Object.assign(st.style, {background:'#1A1428', boxShadow:`0 0 0 3px ${rgba(B.accent_light,.35)}`, color:'rgba(245,243,250,.7)', fontSize:'30px'}); st.querySelector('b').style.color = B.ink; }
+        if(st){ Object.assign(st.style, {background:B.surface, boxShadow:`0 0 0 3px ${rgba(B.accent_light,.35)}`, color:rgba(B.ink,.7), fontSize:'30px'}); st.querySelector('b').style.color = B.ink; }
       }
       // it.lit: the number lights up and stays (a count); c.active: one row at a time
       const keys = it.lit!=null ? [[it.lit, 1, M.FAST]] : (c.active||[]).map(([t,k])=>[t, k===i?1:0, M.FAST]);
@@ -382,8 +388,8 @@ SK.run = (cfg)=>{
     }
     if(c.suffix){ const s = el('', num, 'span'); s.textContent = c.suffix; }
     if(night){
-      Object.assign(box.style, {background:'#1A1428', boxShadow:`0 0 0 3px ${rgba(B.accent_light,.9)},0 0 46px 4px ${rgba(B.accent,.35)}`});
-      Object.assign(num.style, {color:B.ink, fontFamily:"'SK Mono',monospace", fontWeight:500}); lbl.style.color = 'rgba(245,243,250,.7)';
+      Object.assign(box.style, {background:B.surface, boxShadow:`0 0 0 3px ${rgba(B.accent_light,.9)},0 0 46px 4px ${rgba(B.accent_light,.26)}`});
+      Object.assign(num.style, {color:B.ink, fontFamily:"'SK Mono',monospace", fontWeight:500}); lbl.style.color = rgba(B.ink,.7);
     }
     counter = {c, box, cols, digits};
   }
@@ -440,12 +446,12 @@ SK.run = (cfg)=>{
         const v = vis(t, (c.tin ?? tin+0.18) + i*0.06, c.tout === undefined ? tout : c.tout);
         const on = clamp(n.on(t));
         if(!M.apply(n.d, {...v, s:v.s*(1+0.1*on)})) return;
-        if(n.it.src){ n.d.style.background='#fff'; n.d.firstChild.style.filter=`grayscale(${1-on}) opacity(${0.45+0.55*on})`; n.d.style.boxShadow=`0 0 0 ${1.5+1.5*on}px ${on>0.5?B.accent_light:'#E3DFEA'}`; }
+        if(n.it.src){ n.d.style.background='#fff'; n.d.firstChild.style.filter=`grayscale(${1-on}) opacity(${0.45+0.55*on})`; n.d.style.boxShadow=`0 0 0 ${1.5+1.5*on}px ${on>0.5?B.accent_light:'#E3E3E0'}`; }
         else{
           const mix = (a,b2)=>{const A=M.hex(a),Bc=M.hex(b2); return `rgb(${A.map((x,k)=>Math.round(x+(Bc[k]-x)*on)).join(',')})`;};
-          n.d.style.background = mix(dark?'#2A2236':'#FFFFFF', B.accent);
-          n.d.style.color = mix(dark?'#8E86A0':'#A39DB0', '#FFFFFF');
-          n.d.style.boxShadow = `0 0 0 1.5px ${on>0.5?'transparent':(dark?'#3A3148':'#E3DFEA')}, 0 8px 20px -8px ${rgba(B.accent, .7*on)}`;
+          n.d.style.background = mix(dark?B.surface:'#FFFFFF', B.accent);
+          n.d.style.color = mix(dark?'#8E8E94':'#A3A3A8', '#FFFFFF');
+          n.d.style.boxShadow = `0 0 0 1.5px ${on>0.5?'transparent':(dark?rgba(B.ink,.14):'#E3E3E0')}, 0 8px 20px -8px ${rgba(B.accent, .7*on)}`;
         }
       });
     }
@@ -504,7 +510,7 @@ SK.run = (cfg)=>{
         x.r.style.transform = `translateY(${(14*(1-clamp((t-(x.it.t ?? 0))/0.35))).toFixed(1)}px) scale(${v.s.toFixed(4)})`;
         const on = clamp(x.on(t));
         const mix = (a,b2)=>{const A=M.hex(a),Bc=M.hex(b2); return `rgb(${A.map((q,k)=>Math.round(q+(Bc[k]-q)*on)).join(',')})`;};
-        x.n.style.color = mix(night ? '#6E6680' : '#A39DB0', night ? B.accent_light : B.accent);
+        x.n.style.color = mix(night ? '#6E6E74' : '#A3A3A8', night ? B.accent_light : B.accent);
         x.n.style.transform = `scale(${(1+0.18*on).toFixed(3)})`;
         const hid = t >= b0 && (b1==null || t < b1) ? 1 : clamp(1-(t-b1)/0.3);
         x.nm.style.filter = hid>0.01 ? `blur(${(9*hid).toFixed(2)}px)` : 'none';
