@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["hyperframes", "preview", "video-projects/demo", "--port", "3010", "--force-new"],
       "port": 3010
+    },
+    {
+      "name": "projects-static",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["serve", "video-projects", "-l", "3020", "--no-clipboard"],
+      "port": 3020
     }
   ]
 }

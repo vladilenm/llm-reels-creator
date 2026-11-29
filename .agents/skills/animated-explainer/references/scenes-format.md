@@ -73,6 +73,7 @@ Inline markup in every `text`/`title`/`items`: `[g]green[/g]`, `[r]red[/r]`, `[a
 | `hub.dock` | — | the hub shrinks to the top of the stage, room for a chat below |
 | `hub.link` | `label` | a line from the docked hub down to the chat, with a label (MCP) |
 | `hub.pulse` | — | an impulse runs up the link and the core flashes (the agent asks the base) |
+| `stage.clear` | — | the stage empties: chat, terminal and hub leave (blur), the hub undocks; the next `chat.open`/`term.open` starts a clean world |
 | `list.open` | — | final layer: the world blurs away, a big centred list takes the stage |
 | `list.strike` | `text` | a big word appears and gets struck through in red |
 | `list.badge` | `text` | an accent badge under the list |

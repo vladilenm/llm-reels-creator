@@ -20,6 +20,8 @@
  *   term.clear  term.away
  *   Mac world: notch.open|mascot|look|tint|back|pop|session|edit|ask|hover|tap|lines|done  app.card|sub  mascot.show|name|wave
  *     mac.open|wake|agent|lock  release.open|download|launch  site.open|fill|ready  lock.open|activity|tap|faceid|done
+ *   Docs world: repo.open|rows|sticker  badge.drop|row  star.show|count  book.row  doc.open|tabs|traps|plan
+ *     quiz.fan|open|correct|timer  score.show  paper.fan|open  tablet.open  cal.open|flip  link.card|hint  world.tint
  * Inline markup in text: [g]green[/g] [r]red[/r] [a]amber[/a] [m]muted[/m] [v]accent[/v] [b]bold[/b].
  */
 (function () {
@@ -71,7 +73,7 @@
   let perm = null, labels = [], pushes = [], lastAsk = null, plogN = 0, chipVisible = false;
   const cam = (vars, t) => tl.to("#cam", vars, t);
   let chatSeen = false, chatTone = "none", hubDocked = false, feeds = 0, linkTop = 0, linkBottom = 0, page = null, finaleDone = false;
-  const SRC = { "claude code": "#E07A4F", codex: "#7DD3FC", github: "#E6E6EA", "почта": "#F0A020", gmail: "#F87171", notion: "#C9C9CF", youtube: "#FF4D4D", telegram: "#38BDF8" };
+  const SRC = { "claude code": "#E07A4F", codex: "#7DD3FC", github: "#E6E6EA", "почта": "#F0A020", gmail: "#F87171", notion: "#C9C9CF", youtube: "#FF4D4D", telegram: "#38BDF8", reddit: "#FF5700", x: "#E6E6EA", tiktok: "#25F4EE" };
   const srcColor = (s) => SRC[String(s).toLowerCase()] || "var(--accent-light)";
   // a chat "page": a new one replaces the old (the old slides up and fades — «новый чат»)
   const newPage = (t, instant) => {
@@ -308,6 +310,17 @@
       tl.to("#mcpPulse", { y: linkTop - linkBottom, duration: 0.45, ease: "power2.in" }, b.t);
       tl.to("#mcpPulse", { opacity: 0, duration: 0.1 }, b.t + 0.45);
       tl.fromTo("#core", { scale: 1.12 }, { scale: 1, duration: 0.4, ease: "power2.out", immediateRender: false }, b.t + 0.45);
+    },
+
+    // the stage empties (chat, terminal and hub leave) so the next world starts clean; the hub undocks for a later hub.open
+    "stage.clear"(b) {
+      const t = b.t;
+      if (chatSeen) tl.to("#chat", { opacity: 0, y: -40, scale: 0.94, filter: "blur(8px)", duration: 0.4, ease: "power2.in" }, t - 0.3);
+      if (termOpen) tl.to("#term", { opacity: 0, y: 40, duration: 0.4, ease: "power2.in" }, t - 0.3);
+      tl.to("#hub", { opacity: 0, scale: 0.9, filter: "blur(10px)", duration: 0.45, ease: "power2.in" }, t - 0.3);
+      tl.set("#chat", { filter: "blur(0px)" }, t + 0.15);
+      tl.set("#hub", { filter: "blur(0px)", scale: 1, y: 0 }, t + 0.15);
+      hubDocked = false;
     },
 
     /* ----- big list (final beat) ----- */
@@ -632,6 +645,318 @@
     },
     "term.away"(b) { tl.to("#term", { opacity: 0.22, y: "+=80", duration: 0.6, ease: "power2.inOut" }, b.t); },
   });
+
+
+  /* ---------- Docs world: a GitHub repo with exam badges, a star, books, guide pages, a quiz, a score card,
+     paper guides, a tablet, a tear-off calendar and a link card. Built only when a beat uses it.
+     Coordinates are stage pixels (1080 × 1300). Every actor is drawn generic; the texts come from the plan. ---------- */
+  if (uses("repo.", "badge.", "star.", "book.", "doc.", "quiz.", "score.", "paper.", "tablet.", "cal.", "link.", "world.tint")) {
+    const FOLDER = '<svg viewBox="0 0 24 20" width="30" height="25"><path d="M2 3a2 2 0 0 1 2-2h5l2 2.5h9a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#7A8AA6"/></svg>';
+    const FILE = '<svg viewBox="0 0 20 24" width="24" height="28"><path d="M3 1h9l5 5v16H3z" fill="none" stroke="#8B8A94" stroke-width="2"/></svg>';
+    add(`<div id="docsW"><i id="spotW"></i><i id="spotG"></i>
+      <div id="rpG"><div id="rp" class="win"><div class="rbar"><span class="own"></span><b class="nm"></b><em>Public</em></div>
+        <div class="tb"><span class="br">⎇ main</span><span class="gf">Go to file</span><span class="code">Code ▾</span></div>
+        <div class="cm"><i class="av"></i><b>preporato</b><span>Update guides for the December 7 blueprints</span></div>
+        <div class="rows"></div><i class="rowhl"></i><i class="sw"></i></div><div id="stk"></div></div>
+      <div id="bdg"></div>
+      <div id="star"><i class="glow"></i><svg viewBox="0 0 100 96" width="360" height="346"><defs>
+          <linearGradient id="stg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE58A"/><stop offset=".55" stop-color="#F5B82E"/><stop offset="1" stop-color="#C98512"/></linearGradient>
+          <linearGradient id="sth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+        <path d="M50 3l13.6 29 31.4 3.6-23.3 21.5 6.4 31L50 72.5 21.9 88.1l6.4-31L5 35.6l31.4-3.6z" fill="url(#stg)" stroke="#A86B0C" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M50 9l11.3 24.5 26.6 3-19.6 18" fill="none" stroke="url(#sth)" stroke-width="3" stroke-linecap="round"/></svg>
+        <div class="n"><b>0</b><span></span></div><div class="btn">☆ Star <b>0</b></div></div>
+      <div id="books"></div>
+      <div id="tabs"></div><div id="doc" class="win"><div class="dt"></div><div class="ds"></div><div class="dl"></div><i class="sw"></i></div>
+      <div id="traps" class="win"><div class="th"></div><div class="tr0"><span>Ловушка</span><span>Почему неверно</span></div><div class="tbd"></div>
+        <svg class="pen" viewBox="0 0 940 60" width="940" height="60"><path d="M24 34 C 220 22, 520 44, 900 26" fill="none" stroke="#E5484D" stroke-width="7" stroke-linecap="round"/></svg></div>
+      <div id="plan" class="win"><div class="ph"></div><div class="pl"></div></div><div id="chk"></div>
+      <div id="fan"></div><div id="fanN"><b>0</b><span></span></div>
+      <div id="qz" class="win"><div class="qh"><span class="c"></span><span class="k"></span></div><div class="qq"></div><div class="qo"></div></div>
+      <div id="qzEx"><b></b><p></p></div>
+      <div id="tm"><svg viewBox="0 0 120 140" width="230" height="268"><defs><radialGradient id="tmf" cx=".4" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#D9D7DE"/></radialGradient></defs>
+          <rect x="52" y="2" width="16" height="14" rx="3" fill="#B9B7C0"/><rect x="44" y="12" width="32" height="8" rx="4" fill="#D4D2DA"/>
+          <circle cx="60" cy="80" r="56" fill="#C9C7CF"/><circle cx="60" cy="80" r="49" fill="url(#tmf)"/>
+          <g stroke="#3A3942" stroke-width="2.2">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${60 + Math.sin(a) * 41}" y1="${80 - Math.cos(a) * 41}" x2="${60 + Math.sin(a) * 46}" y2="${80 - Math.cos(a) * 46}"/>`; }).join("")}</g>
+          <g class="hand"><line x1="60" y1="80" x2="60" y2="40" stroke="#E5484D" stroke-width="3" stroke-linecap="round"/></g><circle cx="60" cy="80" r="4.5" fill="#E5484D"/></svg></div>
+      <div id="strip"></div>
+      <div id="sc" class="win"><div class="sh"><div><span class="c"></span><b class="tt"></b></div><div class="big"><b></b><em></em></div></div><div class="sr"></div></div>
+      <div id="pp"></div><div id="spread"><i class="pg l"></i><i class="pg r"></i></div>
+      <div id="tab"><div class="scr"><div class="pg1"></div></div></div><div id="air"></div>
+      <div id="cal"><div class="hd"><span></span></div><div class="bd"><b></b></div><div class="lf"><div class="hd"></div><div class="bd"></div></div><i class="rg l"></i><i class="rg r"></i></div>
+      <div id="lnk" class="win"><div class="lt"></div><div class="lc"></div><div class="lu"></div><i class="sw"></i></div>
+      <div id="hint"><div class="p"></div><svg viewBox="0 0 60 90" width="60" height="90"><path d="M30 6v70M8 54l22 24 22-24" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div id="dlbl"></div></div>`, true);
+    tl.set("#docsW", { opacity: 1 }, 0);
+
+    const lines = (n, ws) => Array.from({ length: n }, (_, i) => `<i style="width:${ws[i % ws.length]}%"></i>`).join("");
+    const BW = 250, BH = 112; // badge box
+    const bx = (cx, cy, s = 1) => ({ x: cx - BW / 2, y: cy - BH / 2, scale: s });
+    const ROWX = (i, n = 5, w = 200) => 540 + (i - (n - 1) / 2) * w;
+    let badges = [], lblOn = false;
+    const label = (text, y, t) => {
+      if (lblOn) tl.to("#dlbl", { opacity: 0, duration: 0.2 }, t - 0.2);
+      tl.set("#dlbl", { textContent: text, top: y }, t);
+      tl.fromTo("#dlbl", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, t + 0.02);
+      lblOn = true;
+    };
+    const unlabel = (t) => { if (lblOn) tl.to("#dlbl", { opacity: 0, duration: 0.25 }, t); lblOn = false; };
+    // an actor comes in / leaves the stage
+    const enter = (sel, t, { rotationTo = 0, ...from } = {}, dur = 0.6) => tl.fromTo(sel, { opacity: 0, y: 70, scale: 0.94, filter: "blur(10px)", ...from },
+      { opacity: 1, y: 0, x: 0, scale: 1, rotation: rotationTo, rotationX: 0, filter: "blur(0px)", duration: dur, ease: "expo.out", immediateRender: false }, t);
+    const leave = (sel, t, to = {}) => tl.to(sel, { opacity: 0, y: -70, scale: 0.94, filter: "blur(10px)", duration: 0.4, ease: "power2.in", ...to }, t - 0.3);
+    const sweep = (sel, t) => tl.fromTo(sel, { x: -500, opacity: 1 }, { x: 1300, duration: 0.9, ease: "power2.inOut", immediateRender: false }, t);
+    const countUp = (node, to, t, dur) => { const o = { n: 0 }; tl.fromTo(o, { n: 0 }, { n: to, duration: dur, ease: "power2.out", onUpdate: () => { node.textContent = Math.round(o.n); } }, t); };
+    let on = new Set();
+    const scene = (keep, t) => { for (const s of on) if (!keep.includes(s)) leave(s, t); on = new Set(keep); };
+
+    Object.assign(A, {
+      "world.tint"(b) {
+        const g = b.tone === "green";
+        tl.to("#spotG", { opacity: g ? 1 : 0, duration: 0.7, ease: "sine.inOut" }, b.t - 0.2);
+        tl.to("#spotW", { opacity: g ? 0 : 1, duration: 0.7, ease: "sine.inOut" }, b.t - 0.2);
+      },
+      /* repo page */
+      "repo.open"(b) {
+        $("#rp .own").textContent = (b.owner || "") + " /"; $("#rp .nm").textContent = b.name || "";
+        const box = $("#rp .rows");
+        (b.files || []).forEach((f) => { const dir = !/\.\w+$/.test(f); box.appendChild(el("div", "rr", `${dir ? FOLDER : FILE}<b>${esc(f)}</b><i style="width:${30 + (f.length * 7) % 30}%"></i><em>${dir ? "3 дня назад" : "неделю назад"}</em>`)); });
+        on.add("#rpG");
+        tl.fromTo("#rpG", { opacity: 0, y: 140, rotationX: 18, scale: 0.9 }, { opacity: 1, y: 0, rotationX: 0, scale: 1, duration: 0.8, ease: "expo.out" }, Math.max(0, b.t));
+        tl.fromTo("#rp .rr", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.035, ease: "power2.out" }, b.t + 0.15);
+        sweep("#rp .sw", b.t + 0.25);
+        if (b.label) label(b.label, 860, b.t + 0.6);
+      },
+      "repo.rows"(b) { // a warm light runs down the rows, then the named rows stay lit
+        const rr = [...$("#rp .rows").children], idx = (b.rows || []).map((n) => rr.findIndex((r) => r.querySelector("b").textContent === n)).filter((i) => i >= 0);
+        const top = (i) => rr[i].offsetTop + $("#rp .rows").offsetTop;
+        if (idx.length) {
+          tl.set("#rp .rowhl", { top: top(idx[0]) }, b.t);
+          tl.fromTo("#rp .rowhl", { opacity: 0, height: rr[0].offsetHeight }, { opacity: 1, height: rr[0].offsetHeight * idx.length, duration: 0.5, ease: "power2.out" }, b.t);
+          idx.forEach((i, k) => tl.to(rr[i].querySelector("b"), { color: "#FFFFFF", duration: 0.15 }, b.t + k * 0.08));
+        }
+      },
+      "repo.sticker"(b) {
+        $("#stk").textContent = b.text || "FREE";
+        tl.fromTo("#stk", { opacity: 0, scale: 2, rotation: 14 }, { opacity: 1, scale: 1, rotation: -8, duration: 0.42, ease: "back.out(2.2)" }, b.t - 0.05);
+        tl.fromTo("#rpG", { x: 0 }, { x: 8, duration: 0.05, yoyo: true, repeat: 3, ease: "none", immediateRender: false }, b.t + 0.3);
+      },
+      /* exam badges */
+      "badge.drop"(b) {
+        const codes = b.items || [], sub = b.subs || [];
+        const P = [[270, 330], [540, 330], [810, 330], [405, 478], [675, 478]];
+        codes.forEach((c, i) => {
+          const d = el("div", "bdgc", `<b>${esc(c)}</b><span>${esc(sub[i] || "")}</span><em class="up"></em>`); $("#bdg").appendChild(d); badges.push(d);
+          const p = bx(...P[i % P.length]);
+          tl.fromTo(d, { opacity: 0, x: p.x, y: p.y - 260, rotation: (i % 2 ? 9 : -7), scale: 1.25 }, { opacity: 1, y: p.y, rotation: (i % 2 ? 2 : -2), scale: 1, duration: 0.45, ease: "back.out(1.5)" }, b.t + i * (b.stagger ?? 0.12));
+        });
+        on.add("#bdg"); tl.set("#bdg", { opacity: 1 }, b.t);
+      },
+      "badge.row"(b) { // badges line up across the top; the repo comes back to the front below them
+        const y = b.y ?? 70, s = b.scale ?? 0.74;
+        if (on.has("#star")) { leave("#star", b.t); on.delete("#star"); }
+        tl.to("#stk", { opacity: 0, scale: 0.6, duration: 0.25 }, b.t - 0.3);
+        tl.to("#rpG", { opacity: 1, scale: 1, y: 110, filter: "blur(0px)", duration: 0.7, ease: "expo.inOut" }, b.t - 0.35);
+        tl.to("#bdg", { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "expo.inOut" }, b.t - 0.35);
+        badges.forEach((d, i) => tl.to(d, { ...bx(ROWX(i, badges.length, 192), y, s), rotation: 0, duration: 0.6, ease: "expo.inOut" }, b.t - 0.25 + i * 0.05));
+        on.add("#rpG"); on.add("#bdg");
+      },
+      /* star with a counter */
+      "star.show"(b) {
+        unlabel(b.t - 0.3);
+        tl.to(["#rpG", "#bdg"], { scale: 0.42, y: -40, opacity: 0.4, filter: "blur(3px)", transformOrigin: "50% 0%", duration: 0.7, ease: "expo.inOut" }, b.t - 0.3);
+        $("#star .n span").textContent = b.label || "";
+        tl.set("#star", { opacity: 1 }, b.t);
+        tl.fromTo("#star svg", { scale: 0.1, rotation: -40, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.7, ease: "back.out(1.7)" }, b.t);
+        tl.fromTo("#star .glow", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.9, ease: "power2.out" }, b.t);
+        tl.fromTo("#star svg", { y: 0 }, { y: -14, duration: 1.2, yoyo: true, repeat: 1, ease: "sine.inOut", immediateRender: false }, b.t + 0.7);
+        on.add("#star");
+      },
+      "star.count"(b) {
+        tl.fromTo("#star .n", { opacity: 0, y: 30, scale: 0.8 }, { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "back.out(2)" }, b.t - 0.1);
+        countUp($("#star .n b"), b.to, b.t, b.dur ?? 1);
+        $("#star .btn b").textContent = b.to;
+        tl.fromTo("#star .btn", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, b.t + (b.dur ?? 1) + 0.1);
+        tl.fromTo("#star svg", { scale: 1 }, { scale: 1.1, duration: 0.12, yoyo: true, repeat: 1, immediateRender: false }, b.t + (b.dur ?? 1));
+      },
+      /* books standing up */
+      "book.row"(b) {
+        (b.items || []).forEach((c, i) => {
+          const k = el("div", "bk", `<i class="sp"></i><b>${esc(c)}</b><span>${esc(b.title || "Study guide")}</span>${lines(4, [80, 62, 74, 48])}`);
+          k.style.left = ROWX(i, b.items.length, 196) - 85 + "px"; $("#books").appendChild(k);
+          tl.fromTo(k, { opacity: 0, rotationX: -88, y: 40 }, { opacity: 1, rotationX: 0, y: 0, duration: 0.55, ease: "back.out(1.3)" }, b.t + i * 0.1);
+        });
+        scene(["#books"], b.t); tl.set("#books", { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }, b.t);
+        if (b.label) label(b.label, 640, b.t + 0.5);
+      },
+      /* guide page */
+      "doc.open"(b) {
+        $("#doc .dt").innerHTML = mark(b.title || ""); $("#doc .ds").innerHTML = mark(b.sub || "");
+        (b.items || []).forEach((x) => $("#doc .dl").appendChild(el("div", "", mark(x))));
+        unlabel(b.t - 0.2);
+        tl.to("#books .bk", { opacity: 0, y: 160, rotationX: -40, duration: 0.4, stagger: 0.04, ease: "power2.in" }, b.t - 0.35);
+        scene(["#doc"], b.t); on.add("#books"); // books already leaving
+        enter("#doc", b.t, { y: 160, rotationX: 24, scale: 0.8 }, 0.75);
+        tl.fromTo("#doc .dl div", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.25, stagger: 0.05 }, b.t + 0.3);
+        sweep("#doc .sw", b.t + 0.4);
+      },
+      "doc.tabs"(b) {
+        const n = b.n || 8;
+        for (let i = 0; i < n; i++) $("#tabs").appendChild(el("div", "tab" + (i === 0 ? " on" : ""), String(i + 1)));
+        tl.set("#tabs", { opacity: 1 }, b.t); on.add("#tabs");
+        tl.fromTo("#tabs .tab", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, stagger: 0.05, ease: "back.out(2)" }, b.t);
+        tl.to("#doc", { y: 40, duration: 0.5, ease: "power2.out" }, b.t);
+        if (b.label) label(b.label, 880, b.t + 0.3);
+      },
+      "doc.traps"(b) {
+        $("#traps .th").innerHTML = mark(b.title || "");
+        (b.rows || []).forEach(([k, v]) => $("#traps .tbd").appendChild(el("div", "trw", `<span>${mark(k)}</span><span>${mark(v)}</span>`)));
+        on.add("#traps");
+        enter("#traps", b.t, { y: 260, x: -60, rotation: -4, scale: 0.9 }, 0.65);
+        tl.to("#doc", { opacity: 0.45, scale: 0.96, duration: 0.5 }, b.t);
+        const r0 = $("#traps .tbd").firstElementChild;
+        tl.to(r0, { backgroundColor: "rgba(229,72,77,.22)", duration: 0.25 }, b.t + 0.55);
+        tl.set("#traps .pen", { top: 138 }, b.t);
+        tl.fromTo("#traps .pen path", { strokeDasharray: 920, strokeDashoffset: 920 }, { strokeDashoffset: 0, duration: 0.45, ease: "power2.inOut" }, b.t + 0.6);
+        if (b.label) label(b.label, 880, b.t + 0.7);
+      },
+      "doc.plan"(b) {
+        $("#plan .ph").innerHTML = mark(b.title || "");
+        (b.items || []).forEach((x) => $("#plan .pl").appendChild(el("div", "", mark(x))));
+        (b.checks || []).forEach((x) => $("#chk").appendChild(el("div", "ci", `<i class="bx"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M4 12l5 5L20 6" fill="none" stroke="#E5484D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>${mark(x)}`)));
+        unlabel(b.t - 0.2);
+        tl.to("#traps", { opacity: 0.5, x: -80, scale: 0.94, duration: 0.5 }, b.t);
+        on.add("#plan"); on.add("#chk");
+        enter("#plan", b.t, { x: 360, y: 0, rotation: 8, rotationTo: 3, scale: 0.9 }, 0.6);
+        tl.fromTo("#plan .pl div", { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.07 }, b.t + 0.25);
+        enter("#chk", b.t + 0.35, { y: 260, rotation: -10, rotationTo: -3 }, 0.55);
+        tl.fromTo("#chk svg path", { strokeDasharray: 30, strokeDashoffset: 30 }, { strokeDashoffset: 0, duration: 0.18, stagger: b.stagger ?? 0.3, ease: "power2.out" }, b.t + 0.85);
+      },
+      /* questions */
+      "quiz.fan"(b) {
+        const n = 9;
+        for (let i = 0; i < n; i++) { const c = el("div", "fc", `<i class="h"></i>${lines(5, [92, 70, 84, 60, 76])}`); $("#fan").appendChild(c); }
+        scene(["#fan", "#fanN"], b.t); unlabel(b.t - 0.2);
+        tl.set("#fan", { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }, b.t);
+        [...$("#fan").children].forEach((c, i) => {
+          const a = (i - (n - 1) / 2) * 9, r = 900, cx = 540 + Math.sin(a * Math.PI / 180) * r, cy = 1260 - Math.cos(a * Math.PI / 180) * r;
+          tl.fromTo(c, { x: 540 - 160, y: 600, rotation: 0, scale: 0.4, opacity: 0 }, { x: cx - 160, y: cy - 100, rotation: a, scale: 1, opacity: 1, duration: 0.7, ease: "expo.out" }, b.t - 0.25 + Math.abs(i - 4) * 0.04);
+        });
+        $("#fanN span").textContent = b.label || "";
+        const tc = b.t + (b.delay ?? 0);
+        enter("#fanN", tc - 0.1, { y: 40 }, 0.4);
+        countUp($("#fanN b"), b.to, tc, b.dur ?? 0.9);
+      },
+      "quiz.open"(b) {
+        $("#qz .c").textContent = b.code || ""; $("#qz .k").textContent = b.num || "";
+        $("#qz .qq").innerHTML = mark(b.q || "");
+        (b.options || []).forEach((o, i) => $("#qz .qo").appendChild(el("div", "op", `<i class="rd"></i><span>${mark(o)}</span>`)));
+        tl.to("#fan .fc", { y: "+=520", opacity: 0, duration: 0.45, stagger: 0.025, ease: "power2.in" }, b.t - 0.35);
+        scene(["#qz"], b.t); on.add("#fan");
+        enter("#qz", b.t, { y: 300, scale: 0.6, rotation: 4 }, 0.7);
+        tl.fromTo("#qz .op", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.25, stagger: 0.07 }, b.t + 0.35);
+        if (b.label) label(b.label, 880, b.t + 0.5);
+      },
+      "quiz.correct"(b) {
+        const ops = [...$("#qz .qo").children], k = Math.max(0, b.option ?? 0);
+        unlabel(b.t - 0.1);
+        ops.forEach((o, i) => { if (i !== k) tl.to(o, { opacity: 0.38, duration: 0.25 }, b.t); });
+        tl.to(ops[k], { backgroundColor: "rgba(74,222,128,.16)", boxShadow: "inset 0 0 0 2px rgba(74,222,128,.7)", duration: 0.25 }, b.t);
+        tl.to(ops[k].querySelector(".rd"), { backgroundColor: "#4ADE80", borderColor: "#4ADE80", duration: 0.2 }, b.t);
+        tl.fromTo(ops[k], { scale: 1 }, { scale: 1.03, duration: 0.12, yoyo: true, repeat: 1, immediateRender: false }, b.t);
+        $("#qzEx b").innerHTML = mark(b.title || "Верно"); $("#qzEx p").innerHTML = mark(b.text || "");
+        on.add("#qzEx"); enter("#qzEx", b.t + 0.3, { y: 200 }, 0.55);
+        tl.to("#qz", { y: -60, duration: 0.6, ease: "power2.inOut" }, b.t + 0.3);
+      },
+      "quiz.timer"(b) {
+        tl.to("#qzEx", { opacity: 0, y: 140, duration: 0.35, ease: "power2.in" }, b.t - 0.3); on.delete("#qzEx");
+        tl.to("#qz", { y: 30, duration: 0.5, ease: "power2.inOut" }, b.t - 0.2);
+        tl.to("#qz .op", { opacity: 1, backgroundColor: "rgba(255,255,255,.04)", boxShadow: "inset 0 0 0 0px rgba(0,0,0,0)", duration: 0.3 }, b.t - 0.2);
+        tl.to("#qz .rd", { backgroundColor: "rgba(0,0,0,0)", borderColor: "#6C6B75", duration: 0.3 }, b.t - 0.2);
+        on.add("#tm"); on.add("#strip");
+        tl.set("#tm", { opacity: 1 }, b.t);
+        tl.fromTo("#tm svg", { opacity: 0, y: -260, rotation: -30, scale: 0.6 }, { opacity: 1, y: 0, rotation: -8, scale: 1, duration: 0.55, ease: "back.out(1.6)" }, b.t);
+        tl.fromTo("#tm .hand", { rotation: 0, transformOrigin: "60px 80px" }, { rotation: 540, duration: 2.2, ease: "none" }, b.t + 0.3);
+        for (let i = 0; i < 30; i++) $("#strip").appendChild(el("i", i < 1 ? "on" : ""));
+        tl.set("#strip", { opacity: 1 }, b.t);
+        tl.fromTo("#strip i", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.2, stagger: 0.015 }, b.t + 0.2);
+        tl.to("#strip i", { backgroundColor: "var(--accent-light)", duration: 0.08, stagger: 0.06 }, b.t + 0.6);
+      },
+      "score.show"(b) {
+        $("#sc .c").textContent = b.code || ""; $("#sc .tt").textContent = b.title || "";
+        $("#sc .big b").textContent = b.score || ""; $("#sc .big em").textContent = b.pct || "";
+        (b.rows || []).forEach(([k, v]) => $("#sc .sr").appendChild(el("div", "srw", `<span>${esc(k)}</span><i><u style="width:${v}%;background:${v >= 70 ? "var(--green)" : v >= 50 ? "var(--amber)" : "var(--red)"}"></u></i><em>${v}%</em>`)));
+        tl.to("#tm", { opacity: 0, x: -200, duration: 0.35, ease: "power2.in" }, b.t - 0.3);
+        tl.to("#strip", { opacity: 0, duration: 0.3 }, b.t - 0.3);
+        scene(["#sc"], b.t); on.delete("#tm");
+        enter("#sc", b.t, { y: 200, rotationX: 20, scale: 0.85 }, 0.7);
+        tl.fromTo("#sc .big", { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(1.8)" }, b.t + 0.3);
+        tl.fromTo("#sc .srw u", { scaleX: 0 }, { scaleX: 1, duration: 0.5, stagger: 0.09, ease: "power3.out", transformOrigin: "0 50%" }, b.t + 0.45);
+        if (b.label) label(b.label, 880, b.t + 0.6);
+      },
+      /* paper guides, PDF spread, tablet */
+      "paper.fan"(b) {
+        const P = [[-330, 60, -14], [-170, 10, -6], [0, -20, 2], [170, 15, 9], [330, 70, 16]];
+        (b.items || []).forEach((c, i) => { const p = el("div", "pp1", `<b>${esc(c)}</b><span>${esc(b.title || "")}</span>${lines(9, [88, 70, 92, 64, 80, 74, 90, 58, 84])}`); $("#pp").appendChild(p);
+          const [dx, dy, r] = P[i % P.length];
+          tl.fromTo(p, { x: 0, y: 700, rotation: r * 3, opacity: 0, scale: 0.7 }, { x: dx, y: dy, rotation: r, opacity: 1, scale: 1, duration: 0.6, ease: "expo.out" }, b.t - 0.15 + i * 0.07); });
+        scene(["#pp"], b.t); unlabel(b.t - 0.2); tl.set("#pp", { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }, b.t);
+      },
+      "paper.open"(b) {
+        tl.to("#pp .pp1", { x: (i) => (i < 2 ? -700 : i > 2 ? 700 : 0), y: (i) => (i === 2 ? 600 : 80), opacity: 0, duration: 0.45, ease: "power2.in", stagger: 0.02 }, b.t - 0.2);
+        $("#spread .l").innerHTML = lines(14, [90, 76, 84, 60, 92, 70, 86, 50, 88, 72, 80, 64, 90, 40]); $("#spread .r").innerHTML = lines(14, [84, 92, 66, 80, 74, 90, 58, 86, 70, 92, 62, 80, 88, 52]);
+        scene(["#spread"], b.t); on.add("#pp");
+        tl.set("#spread", { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }, b.t);
+        tl.fromTo("#spread .l", { rotationY: 0 }, { rotationY: 0, duration: 0.01 }, b.t);
+        tl.fromTo("#spread .r", { rotationY: -178, opacity: 0.6 }, { rotationY: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, b.t + 0.05);
+        tl.fromTo("#spread", { y: 120, scale: 0.85 }, { y: 0, scale: 1, duration: 0.6, ease: "expo.out", immediateRender: false }, b.t);
+        if (b.label) label(b.label, 860, b.t + 0.4);
+      },
+      "tablet.open"(b) {
+        $("#tab .pg1").innerHTML = `<b>${esc(b.title || "")}</b>` + lines(16, [90, 76, 84, 60, 92, 70, 86, 50, 88, 72, 80, 64, 90, 40, 78, 66]);
+        $("#air").innerHTML = mark(b.pill || "");
+        unlabel(b.t - 0.3);
+        tl.to("#spread", { scale: 0.62, y: 20, opacity: 0, duration: 0.45, ease: "power2.in" }, b.t - 0.35);
+        on.delete("#spread"); on.add("#tab"); on.add("#air");
+        enter("#tab", b.t - 0.1, { y: 40, scale: 1.25 }, 0.6);
+        tl.fromTo("#air", { opacity: 0, y: -40, scale: 0.7 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(2)" }, b.t + 0.35);
+        tl.to("#tab", { scale: 1.06, duration: 1.6, ease: "sine.inOut" }, b.t + 0.5);
+      },
+      /* tear-off calendar with the exam badges under it */
+      "cal.open"(b) {
+        scene(["#cal", "#bdg"], b.t); unlabel(b.t - 0.2);
+        tl.set("#rpG", { opacity: 0 }, b.t - 0.3); on.delete("#rpG");
+        tl.set("#bdg", { opacity: 1, scale: 1, y: 0, x: 0, filter: "blur(0px)" }, b.t - 0.05);
+        badges.forEach((d, i) => tl.fromTo(d, { ...bx(ROWX(i, badges.length, 192), 900, 0.72), opacity: 0 }, { y: 760 - BH / 2, opacity: 1, duration: 0.5, ease: "expo.out", immediateRender: false }, b.t + 0.15 + i * 0.05));
+        tl.set("#cal", { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }, b.t);
+        tl.fromTo("#cal", { y: -420, rotation: -6 }, { y: 0, rotation: 0, duration: 0.7, ease: "back.out(1.3)", immediateRender: false }, b.t);
+      },
+      "cal.flip"(b) {
+        $("#cal > .hd span").textContent = b.month || ""; $("#cal > .bd b").textContent = b.day || "";
+        tl.to("#cal .lf", { rotationX: 120, opacity: 0, duration: 0.45, ease: "power2.in", transformOrigin: "50% 0%" }, b.t - 0.15);
+        tl.fromTo("#cal > .bd b", { scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2)" }, b.t + 0.15);
+        tl.fromTo("#cal", { scale: 1 }, { scale: 1.05, duration: 0.15, yoyo: true, repeat: 1, immediateRender: false }, b.t + 0.15);
+        (b.tags || []).forEach((c, j) => { const d = badges.find((x) => x.querySelector("b").textContent === c); if (!d) return;
+          const u = d.querySelector(".up"); u.textContent = b.tag || "";
+          tl.fromTo(u, { opacity: 0, y: 20, scale: 0.6 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2.4)" }, b.t + 0.5 + j * 0.14); });
+      },
+      /* link card + where to find it */
+      "link.card"(b) {
+        $("#lnk .lt").innerHTML = mark(b.title || ""); $("#lnk .lu").innerHTML = mark(b.url || "");
+        (b.items || []).forEach((c) => $("#lnk .lc").appendChild(el("span", "", esc(c))));
+        tl.to("#cal", { y: -500, opacity: 0, duration: 0.5, ease: "power2.in" }, b.t - 0.35);
+        tl.to("#bdg", { y: 300, opacity: 0, duration: 0.5, ease: "power2.in" }, b.t - 0.35);
+        on.delete("#cal"); on.delete("#bdg"); scene(["#lnk"], b.t);
+        enter("#lnk", b.t, { y: 180, scale: 0.8, rotationX: 25 }, 0.7);
+        sweep("#lnk .sw", b.t + 0.45);
+      },
+      "link.hint"(b) {
+        $("#hint .p").innerHTML = mark(b.text || "");
+        on.add("#hint"); enter("#hint", b.t, { y: 60, scale: 0.8 }, 0.5);
+        tl.to("#lnk", { y: -70, duration: 0.5, ease: "power2.inOut" }, b.t);
+        tl.fromTo("#hint svg", { y: 0 }, { y: 22, duration: 0.45, yoyo: true, repeat: 5, ease: "sine.inOut", immediateRender: false }, b.t + 0.5);
+      },
+    });
+  }
 
   for (const b of X.beats) {
     const f = A[b.do];
