@@ -342,6 +342,16 @@ Claude пишет `PRINCIPLES.md` в проект: по каждому прин�
 | `SCENES.json` → `motion` | планка динамики превью: `mean` 1.8 и `big` 12 % крупных смен; ниже — цикл не отдаёт превью (у эталонного рилса 3,28 / 31 %) |
 | `run.mjs <проект> --stages build,sfx,check,preview` | пересобрать после правки плана без новой озвучки; `--final` — финальный рендер `renders/final.mp4` |
 
+## Публикация в Instagram — `/reel-publish`
+
+`/reel-publish [проект] [--account <ник>] [--cover]` после `/reel-package`. `IG_PUBLISH_ACCOUNT` в `.env`: ник аккаунта, на который можно выкладывать (это не секрет). Без него
+публикация заблокирована. `node scripts/publish/prepare.mjs <проект>` собирает карточку
+`publish/PUBLISH.md` (файл, подпись из `CAPTION.txt`, аккаунт, проверки). Выкладывает агент через
+Edits для Mac, только после твоего «да» на карточку и на окно Share. Если «Sharing as» не тот аккаунт,
+агент останавливается. Импорт и экспорт идут через MCP Edits (`metapilot-native`, подключается командой
+из Edits → Settings → Automation). Edits видит только `~/Movies`, поэтому копии ролика и обложки лежат в
+`~/Movies/Reels Studio/publish/`. `--cover` ставит свою обложку (нужен полный контроль экрана на ~15 с), без него обложка стандартная. Сценарий: `scripts/publish/README.md`.
+
 ## Где результат
 
 `renders/final.mp4` — утверждённый. Новые варианты кладутся рядом (`final.v2.mp4`,

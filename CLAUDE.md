@@ -120,6 +120,7 @@ validators. Structural checks supplement rendered video and audio review.
 | Wide OBS recording (layout + screen 1:1) → reel: all speech, screen matched to words | `reel-wide` |
 | Real recorded SFX on a finished render, placed on the exact frame (library `brand/sfx/library`) | `real-sfx` |
 | Instagram caption and cover for a finished reel (`/reel-package`: his frame, slanted plate, 3D object via Higgsfield after «да») | `reel-package` |
+| Post a finished reel to Instagram (`/reel-publish`: card → «да» → Edits MCP import → Share window → second «да» → Share) | `reel-publish` |
 
 `object-separation` is optional and heavy: it needs a Python venv with torch and
 a 150–900 MB SAM 2 model, installed on first use only. Never run it in a reel
@@ -193,7 +194,7 @@ reel per target group from one take: an opening per audience over one shared bod
   `vladilen-reels` S4b, `fx.json` `open`, on by default; switch it off only when the customer says so.
 - Never invent facts, numbers, results or testimonials.
 - Sources are read-only. Every derivative goes to `video-projects/<YYYY-MM-DD-slug>/`.
-- Publish or send nothing.
+- Publish or send nothing, except `/reel-publish` after his «да» on the card and on the Share window, each reel.
 - Paid calls (OpenAI/ElevenLabs transcription, Higgsfield) only inside a run.
   Never re-transcribe a cached source (SHA-256 cache in `.cache/transcripts/`).
   Higgsfield is phase 7: only on explicit request, with the prompt and expected
