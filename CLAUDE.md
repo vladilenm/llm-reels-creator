@@ -143,6 +143,20 @@ for music or SFX. Face plan: `node scripts/long/face-plan.mjs <transcript.words.
 The main scenario is `/youtube <file> [— brief]` (`vladilen-youtube`); it checks the facts of the speech against
 sources (`FACTS.md`) before any card shows them. The customer's how-to is `docs/YOUTUBE.md`.
 
+## Animated explainers (a separate flow; no footage, no presenter)
+
+| Need | Skill |
+| --- | --- |
+| A fully animated 9:16 reel from a topic or a script: UI world (terminal, phone, pushes, settings) moving word by word under his ElevenLabs voice (`/explainer`) | `animated-explainer` |
+
+Two stops, both on text: the montage plan (`CUT.md` + `SCENES.json`) and the preview. Between them everything is
+automatic: `node scripts/explainer/run.mjs <project>` (voice → music → `assemble.mjs` → lint → draft preview + beats sheet).
+Actions live in `scripts/explainer/lib/world.js`; the plan format is `animated-explainer/references/scenes-format.md`.
+A scene the script needs and the library lacks is added to the library once, never hacked into one reel's index.html.
+Voice: his ElevenLabs professional clone on `eleven_v4`; TTS is paid and runs only after «ок» on the plan (cached by text).
+Look: `"look": "v2"` (3D stage, camera moves, hero words, FX, automatic SFX; `lib/look.js`) for every new reel; the run
+measures motion and refuses a preview below the bar (`SCENES.motion`).
+
 ## Reels Studio
 
 The main scenario is `/reel <file> [— brief] [--mode kit|full] [--review-cuts] [--density …] [--principles]`.

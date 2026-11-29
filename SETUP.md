@@ -324,6 +324,24 @@ Claude пишет `PRINCIPLES.md` в проект: по каждому прин�
 `python3 scripts/ru/broll/build.py`, записи экрана режутся `node scripts/ru/broll/screen-frames.mjs`.
 Ночная тема — `theme: 'night'`; сцены с предметами и акценты — `OK.run` (`scripts/ru/broll/object-scene.js`), предметы — `scripts/ru/broll/object-kit.js` (список из 32 в шапке).
 
+## Анимационные рилсы (без съёмки)
+
+Ролик целиком из анимации: терминал, телефон, пуши, настройки двигаются по словам твоего голоса из ElevenLabs. Запуск: `/explainer <тема или файл сценария> [— бриф]`.
+Две остановки: монтажный план текстом (`CUT.md`) и превью; между ними всё само (`node scripts/explainer/run.mjs <проект>`).
+
+| Где | Что |
+|---|---|
+| `SCENES.json` проекта | план для движка: текст для голоса, как писать слова в подписях, палитра, голос, музыка, события по фразам; формат — `.claude/skills/animated-explainer/references/scenes-format.md` |
+| `SCENES.json` → `voice` | по умолчанию твой клон ElevenLabs `EuYC0ZWzTVxS6oDIHhwb` на `eleven_v4`, `seed` 7; `"provider": "openai"` — запасной синтетический голос |
+| `SCENES.json` → `music` | трек из `brand/music/` (с лицензией в `tracks.json`), с какой секунды, громкость до приглушения под голосом; убери поле — будет только голос |
+| `SCENES.json` → `palette` | палитра из `brand.md`: violet (по умолчанию), indigo, lime, champagne, coral |
+| `ELEVENLABS_API_KEY` в `.env` | ключ ElevenLabs: нужны права Text to Speech и Voices Read (Voices Write — только чтобы создавать новые голоса) |
+| `scripts/explainer/lib/world.js`, `world.css` | библиотека сцен: какие действия бывают и как они выглядят; новое действие добавляется сюда один раз для всех роликов |
+| `SCENES.json` → `look` | `"v2"` — динамичный вид (по умолчанию для новых роликов): 3D-сцена, камера всё время движется, крупные слова, вспышки, глитч, пилюли, звуки на событиях; без поля — старый плоский вид |
+| `SCENES.json` → `sfx` | звуки на событиях из `brand/sfx`: `volume` (0.45), `off: true` — без звуков, `extra` — свои звуки на секунды |
+| `SCENES.json` → `motion` | планка динамики превью: `mean` 1.8 и `big` 12 % крупных смен; ниже — цикл не отдаёт превью (у эталонного рилса 3,28 / 31 %) |
+| `run.mjs <проект> --stages build,sfx,check,preview` | пересобрать после правки плана без новой озвучки; `--final` — финальный рендер `renders/final.mp4` |
+
 ## Где результат
 
 `renders/final.mp4` — утверждённый. Новые варианты кладутся рядом (`final.v2.mp4`,

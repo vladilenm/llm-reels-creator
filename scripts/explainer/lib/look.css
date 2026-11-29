@@ -1,0 +1,69 @@
+/* Look v2 — the dynamic look (SCENES.json "look": "v2"). Loaded after world.css; overrides it only when included.
+   The stage becomes a 3D world: #viewport (perspective, motion blur) > #drift (never still) > #cam (world.js beats).
+   Coordinates stay the stage's own (1080×1300 under the captions), so every world.js actor works unchanged. */
+:root {
+  --glow-hot: color-mix(in srgb, var(--accent) 45%, transparent);
+  --glow-cold: color-mix(in srgb, var(--accent-light) 20%, transparent);
+  --glow-deep: color-mix(in srgb, var(--glow-strong) 70%, black);
+  --grid: color-mix(in srgb, var(--accent-light) 16%, transparent);
+  --win-hi: color-mix(in srgb, color-mix(in srgb, var(--glow-strong) 88%, white) 94%, transparent);
+  --win-lo: color-mix(in srgb, color-mix(in srgb, var(--bg) 60%, var(--glow-strong)) 97%, transparent);
+  --soft: var(--accent-soft, #EDE6FF);
+}
+
+/* background: back light + a slow light leak instead of the flat line plane */
+#planeWrap { display: none; }
+#back { position: absolute; inset: -200px; background:
+  radial-gradient(40% 30% at 50% 60%, var(--glow-hot) 0%, var(--glow-soft) 45%, rgba(0,0,0,0) 75%),
+  radial-gradient(30% 22% at 85% 20%, var(--glow-cold) 0%, rgba(0,0,0,0) 70%), var(--bg); }
+#leak { position: absolute; left: -400px; top: 600px; width: 1300px; height: 900px; border-radius: 50%;
+        background: radial-gradient(closest-side, var(--glow-cold), rgba(0,0,0,0)); mix-blend-mode: screen; }
+#grain { position: absolute; inset: 0; opacity: .09; mix-blend-mode: overlay; pointer-events: none; }
+#vignette { background: radial-gradient(120% 75% at 50% 58%, rgba(0,0,0,0) 50%, rgba(0,0,0,.75) 100%); }
+
+/* captions over a dark band, heavier words */
+#capLine { display: none; }
+#capBand { position: absolute; left: 0; right: 0; top: 0; height: 640px; background: linear-gradient(180deg, var(--bg) 0%, rgba(0,0,0,.55) 62%, rgba(0,0,0,0) 100%); }
+.wd { font-weight: 800; }
+
+/* the 3D stage */
+#viewport { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 43%; filter: url(#mblur); }
+#drift { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 540px 560px; }
+#cam { transform-style: preserve-3d; transform-origin: 540px 560px; }
+#floor { position: absolute; left: -900px; top: 630px; width: 2880px; height: 2200px; transform-origin: 50% 0;
+         transform: rotateX(78deg) translateZ(-260px);
+         background-image: linear-gradient(var(--grid) 2px, transparent 2px), linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+         background-size: 120px 120px; -webkit-mask-image: radial-gradient(60% 55% at 50% 10%, #000 20%, transparent 75%); }
+#pts { position: absolute; inset: 0; transform-style: preserve-3d; }
+.pt { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-light); box-shadow: 0 0 12px var(--accent-light); }
+
+/* glass windows with a lit edge */
+.win { border-radius: 30px; background: linear-gradient(160deg, var(--win-hi), var(--win-lo));
+       box-shadow: 0 0 0 2px var(--accent-ring), 0 60px 140px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.12); }
+.win > .bar { background: transparent; font-weight: 700; }
+.lk2-sweep { position: absolute; top: -20%; left: -60%; width: 40%; height: 140%; transform: rotate(18deg); pointer-events: none; z-index: 9;
+             background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.16), rgba(255,255,255,0)); }
+.lk2-slices { position: absolute; inset: 0; pointer-events: none; z-index: 9; }
+.lk2-sl { position: absolute; left: 0; right: 0; opacity: 0; mix-blend-mode: screen; }
+.msg.me { background: linear-gradient(135deg, var(--accent-light), var(--accent) 60%); box-shadow: 0 10px 30px var(--accent-ring); }
+
+/* hub: a lit core, bigger tiles */
+#core { left: 370px; top: 390px; width: 340px; height: 340px; border-radius: 80px;
+        background: radial-gradient(120% 120% at 30% 15%, var(--accent-light) 0%, var(--accent) 45%, var(--glow-deep) 100%);
+        box-shadow: 0 0 0 2px var(--accent-ring), 0 0 160px var(--accent), inset 0 2px 0 rgba(255,255,255,.4); }
+#coreTitle { font-size: 50px; font-weight: 900; }
+.srcTile { height: 76px; padding: 0 28px; border-radius: 38px; gap: 14px; font-size: 32px; font-weight: 800;
+           background: linear-gradient(160deg, var(--win-hi), var(--win-lo)); }
+
+/* flat FX layer over the stage: hero words, shockwaves, a big counter, a flash; pills live in the 3D cam */
+#fx { position: absolute; left: 0; top: -620px; width: 1080px; height: 1920px; pointer-events: none; }
+.lk2-hero { position: absolute; left: 40px; right: 40px; text-align: center; font-weight: 900; letter-spacing: -4px; line-height: .95; opacity: 0;
+            background: linear-gradient(180deg, #FFFFFF 0%, var(--soft) 55%, var(--accent-light) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 0 50px var(--accent-ring)); }
+.lk2-shock { position: absolute; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 6px solid var(--soft); opacity: 0; }
+.lk2-count { position: absolute; left: 0; right: 0; text-align: center; font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 190px; opacity: 0;
+             background: linear-gradient(180deg, #fff, var(--accent-light)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 50px var(--accent)); }
+.lk2-countlbl { position: absolute; left: 0; right: 0; text-align: center; font-size: 54px; font-weight: 800; letter-spacing: 6px; color: var(--soft); opacity: 0; }
+#lk2Flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.lk2-pill { position: absolute; height: 120px; padding: 0 50px; border-radius: 60px; display: flex; align-items: center; font-size: 58px; font-weight: 800; letter-spacing: -1px;
+            background: linear-gradient(135deg, #ffffff, var(--soft)); color: #0b1222; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 60px var(--accent-ring); opacity: 0; white-space: nowrap; }
